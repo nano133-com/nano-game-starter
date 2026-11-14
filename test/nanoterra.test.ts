@@ -335,8 +335,11 @@ describe("Sign in from Nanoterra", () => {
     expect(readPlayer(answerOf({ character: { v: 1, look: LOOK, items: ["ok.id", 5, "BAD ID", "x".repeat(60), "a.b-c"] } }))!.items).toEqual(["ok.id", "a.b-c"]);
     expect(readPlayer(null)).toBeNull();
     expect(readPlayer([])).toBeNull();
-    const slow = (async () => { throw new DOMException("timeout", "TimeoutError"); }) as unknown as typeof fetch;
-    expect(await exchangeCode(env, CODE, slow)).toBeNull();
+    // The stand-in is the FETCHER (the fourth argument): with it in the state's place, the real fetch called nano133.com.
+    let tried = 0;
+    const slow = (async () => { tried++; throw new DOMException("timeout", "TimeoutError"); }) as unknown as typeof fetch;
+    expect(await exchangeCode(env, CODE, STATE, slow)).toBeNull();
+    expect(tried).toBe(1);
   });
 
   it("the listing says how the game signs a player in, and does not carry the character switch (game.config.json is the one place)", async () => {
