@@ -34,7 +34,11 @@ const LOOK_PARTS = ["skin", "hair", "shirt", "pants", "shoes"] as const;
 const HEX = /^#[0-9a-fA-F]{6}$/;
 const ANSWER_MAX = 4096;
 const CALLBACK_LIMIT = { limit: 20, windowMs: 60_000 };
-/** The cookie that holds the state this browser started with, and how long the player has to come back (10 minutes). */
+/**
+ * The cookie that holds the state this browser started with, and how long the player has to come back (10 minutes). Its name on the live game is
+ * `__Host-nanoterra-state` (Secure, Path=/, no Domain, HttpOnly, SameSite=Lax): no sibling subdomain or parent domain can plant it, and the plain
+ * name is read only on a local dev server (`setCookie`, `readCookie`, `localDev` in http.ts).
+ */
 const STATE_COOKIE = "nanoterra-state";
 const STATE_SECONDS = 600;
 /** A state is random text of our own making, or the same shape from Nanoterra's redirect: 16 to 128 letters, digits, "-" or "_". */
@@ -136,8 +140,8 @@ async function sameText(a: string, b: string): Promise<boolean> {
 }
 
 /**
- * GET /nanoterra/start: where Nanoterra's Play key sends the player. It makes a STATE, keeps it in a cookie of THIS browser (HttpOnly,
- * SameSite=Lax, 10 minutes) and redirects to nano133.com's authorize address with the client id and the state. A new start in this
+ * GET /nanoterra/start: where Nanoterra's Play key sends the player. It makes a STATE (16 random bytes from crypto.getRandomValues, 32 hex
+ * characters, new at each start), keeps it in a cookie of THIS browser (`__Host-`, HttpOnly, SameSite=Lax, 10 minutes) and redirects to nano133.com's authorize address with the client id and the state. A new start in this
  * browser replaces the cookie, and only the last state can come back.
  */
 export function start(env: Env, req: Request, ip: string, now = Date.now()): Response {
@@ -223,12 +227,13 @@ export async function callback(env: Env, req: Request, ip: string, now = Date.no
   const code = params.get("code") ?? "";
   if (!CODE.test(code)) return page(400, "That sign-in did not work", "The sign-in code is missing or not valid. Press Play in Nanoterra again.");
   // The state of the link must be the state THIS browser started with (its cookie). A link that someone else made has a state that is not in this
-  // browser's cookie, and nothing is traded for it. The cookie is dropped in every answer from here on: a state works once.
+  // browser's cookie, and nothing is traded for it. The cookie is dropped in every answer from here on: a state works once. The token route gets
+  // the state from the COOKIE, never the link's: so even a missed compare would fail at nano133.com.
   const state = params.get("state") ?? "";
   const kept = readCookie(req, STATE_COOKIE) ?? "";
   const clear = [setCookie(req, STATE_COOKIE, "", 0)];
   if (!STATE.test(state) || !STATE.test(kept) || !(await sameText(state, kept))) return page(400, "That sign-in did not start here", "It did not start in this browser, or it started more than 10 minutes ago. Press Play in Nanoterra again.", clear);
-  const player = await exchangeCode(env, code, state, fetcher);
+  const player = await exchangeCode(env, code, kept, fetcher);
   if (!player) return page(400, "That sign-in did not work", "The sign-in code was refused or has run out. Press Play in Nanoterra again.", clear);
   // What Nanoterra says about this address is kept now (it is that address's own data, and the exchange proved the code and the secret).
   await env.DB.prepare(

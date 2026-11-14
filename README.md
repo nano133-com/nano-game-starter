@@ -146,13 +146,13 @@ otherwise, and a player can turn it off for your game at any time.
 How it works (the standard OAuth shape, with a state):
 
 1. Nanoterra's Play key sends the player to `/nanoterra/start`. Your Worker makes a random **state**, keeps it in a cookie of that
-   browser (10 minutes) and sends the browser to nano133.com with your client id and the state.
+   browser (`__Host-nanoterra-state`, 10 minutes) and sends the browser to nano133.com with your client id and the state.
 2. Nanoterra checks that the player is signed in, an adult, and agreed to play your game. It makes a one-time code (60 seconds, used
    once) **for that state** and sends the browser back to `/nanoterra/callback?code=...&state=...`.
 3. The callback accepts the link **only when the state in it is the state in this browser's cookie**. A link that someone else made has a
    state that is not in the victim's cookie, so it is refused before anything is traded. A state works once.
 4. Your Worker trades the code for the player's details with a call from the server, using your client id, your client secret and the
-   state. It then shows a screen: **Sign in as <name>? Continue / Not me**. Only a press of **Continue** makes your game's own session
+   state from the cookie. It then shows a screen: **Sign in as <name>? Continue / Not me**. Only a press of **Continue** makes your game's own session
    for that address. (The screen is a second defence: it also stops a player who presses Continue by mistake from landing in a
    stranger's account without seeing the name.)
 

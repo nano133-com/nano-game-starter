@@ -43,14 +43,26 @@ export function cookie(req: Request, name: string): string | null {
   return null;
 }
 
-/** A cookie for this site only. On https it gets the __Host- prefix and Secure. */
-export function setCookie(req: Request, name: string, value: string, maxAgeSec: number): string {
-  const https = new URL(req.url).protocol === "https:";
-  return `${https ? "__Host-" : ""}${name}=${encodeURIComponent(value)}; Path=/; Max-Age=${maxAgeSec}; HttpOnly; SameSite=Lax${https ? "; Secure" : ""}`;
+/**
+ * True only for a local dev server: plain http on this computer (`npm run dev`, `wrangler dev` on localhost or 127.0.0.1). A browser refuses a
+ * Secure cookie on plain http, so only there do the sign-in cookies go without the `__Host-` prefix. Everywhere else (the game on https, and an
+ * http request that reached a real host) they are `__Host-` names: no sibling subdomain and no parent domain can plant one, and the plain name
+ * is never read (an http request to the live game gets no cookie it can use, so its sign-in fails).
+ */
+export function localDev(req: Request): boolean {
+  const u = new URL(req.url);
+  return u.protocol === "http:" && (u.hostname === "localhost" || u.hostname === "127.0.0.1" || u.hostname === "[::1]");
 }
 
+/** A cookie for this site only: the `__Host-` prefix and Secure (Path=/, no Domain), except on a local dev server (`localDev`). */
+export function setCookie(req: Request, name: string, value: string, maxAgeSec: number): string {
+  const plain = localDev(req);
+  return `${plain ? "" : "__Host-"}${name}=${encodeURIComponent(value)}; Path=/; Max-Age=${maxAgeSec}; HttpOnly; SameSite=Lax${plain ? "" : "; Secure"}`;
+}
+
+/** A cookie that `setCookie` set: by its `__Host-` name, or by the plain name on a local dev server only. */
 export function readCookie(req: Request, name: string): string | null {
-  return cookie(req, new URL(req.url).protocol === "https:" ? `__Host-${name}` : name);
+  return cookie(req, localDev(req) ? name : `__Host-${name}`);
 }
 
 const hex = (b: ArrayBuffer | Uint8Array) => Array.from(b instanceof Uint8Array ? b : new Uint8Array(b), (x) => x.toString(16).padStart(2, "0")).join("");
