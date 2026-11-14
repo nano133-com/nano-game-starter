@@ -15,6 +15,14 @@
 // after the screen was drawn is not signed in by the press on the old screen). A pending cookie works once. "Not me"
 // (POST /nanoterra/cancel) drops the cookie and uses the token up.
 //
+// THE PRESS (2026-11-13; nano133.com's docs/agents/launch.md, "The arrival field"): when nano133.com's token answer says `arrival: "press"` (the
+// player pressed Play for this game in this browser a moment ago, and our start route passed nano133.com's press probe), the screen is skipped:
+// with no session here, or a session for the SAME address, the player goes straight to the game. With a session for ANOTHER account the screen
+// asks "Switch to <name>?" (Switch / Stay), with the same pending cookie, `bind` field and once-only rules as Continue / Not me. In any doubt (no
+// field, any other value, a session that cannot be read, a fault) the screen is the old "Sign in as <name>?". The press says nothing about which
+// browser opens this callback: only the state cookie binds the code to this browser, so the press is read only AFTER the state check, and the
+// state cookie must keep its rules (a `__Host-` name, HttpOnly, SameSite=Lax, 10 minutes, deleted after one use, 128 random bits).
+//
 // What this proves: Nanoterra says this player is signed in there and agreed to this game. It proves no key and no payment, so
 // a session made here (`via: "nanoterra"`) never opens /admin (admin.ts). The secret stays in the Worker: never put it in a
 // page, a log or a message. DO NOT CHANGE the checks in this file.
@@ -57,6 +65,18 @@ export type Look = Record<(typeof LOOK_PARTS)[number], string>;
 export type PackedRecord = [number, number];
 /** What Nanoterra sends for a signed-in player. `playerId` is the address now: use the address. `record`: null for a sign-in from before Nanoterra sent it, or one that is not whole. */
 export type Player = { username: string; address: string; look: Look; record: PackedRecord | null; items: string[] };
+/** The token answer: the player, and `press`, true only when the answer says `arrival: "press"` (pressOf). */
+export type Exchanged = Player & { press: boolean };
+
+/**
+ * True only when the token answer has `arrival` and it is exactly the string "press" (launch.md, "The arrival field": any other value, a value of
+ * another type, or no key at all is no press). An older nano133.com, a start that was not a press, and a game that has not passed the press
+ * probe all come with no field: the old screen.
+ */
+export function pressOf(v: unknown): boolean {
+  if (!v || typeof v !== "object" || Array.isArray(v)) return false;
+  return (v as { arrival?: unknown }).arrival === "press";
+}
 
 /** The answer of Nanoterra's token call, read strictly: anything of another shape is null. */
 export function readPlayer(v: unknown): Player | null {
@@ -85,7 +105,7 @@ export function packedOf(record: unknown): PackedRecord | null {
 }
 
 /** Trades the code for the player's details: one call from this server. Null for every refusal and every fault. */
-export async function exchangeCode(env: Env, code: string, state: string, fetcher: typeof fetch = fetch): Promise<Player | null> {
+export async function exchangeCode(env: Env, code: string, state: string, fetcher: typeof fetch = fetch): Promise<Exchanged | null> {
   const origin = setting(env.NANOTERRA_ORIGIN) ?? NANOTERRA;
   try {
     const res = await fetcher(`${origin}/api/nanoterra/token`, {
@@ -101,7 +121,9 @@ export async function exchangeCode(env: Env, code: string, state: string, fetche
     }
     const text = await res.text();
     if (text.length > ANSWER_MAX) return null;
-    return readPlayer(JSON.parse(text));
+    const answer = JSON.parse(text) as unknown;
+    const player = readPlayer(answer);
+    return player ? { ...player, press: pressOf(answer) } : null;
   } catch {
     console.warn("Nanoterra sign-in: the exchange failed");
     return null;
@@ -200,11 +222,39 @@ const shortAddress = (a: string) => `${a.slice(0, 11)}\u2026${a.slice(-6)}`;
 async function confirmPage(req: Request, player: Player, token: string): Promise<Response> {
   const name = escapeHtml(player.username);
   const bind = await bindOf(token);
-  const html = frame(
-    `Sign in as ${name}?`,
-    `<h1>Sign in as ${name}?</h1><p>Nanoterra says you are <strong>${name}</strong>, with the address <code>${shortAddress(player.address)}</code>.</p><p class="nt-guard">Press <strong>Continue</strong> only if you just pressed Play in Nanoterra yourself. If someone sent you this link, press <strong>Not me</strong>.</p><form method="post" action="/nanoterra/confirm"><input type="hidden" name="bind" value="${bind}"><button type="submit" class="primary">Continue as ${name}</button></form><form method="post" action="/nanoterra/cancel"><button type="submit">Not me</button></form>`,
-    '<meta name="robots" content="noindex">',
+  return pendingPage(
+    req,
+    token,
+    frame(
+      `Sign in as ${name}?`,
+      `<h1>Sign in as ${name}?</h1><p>Nanoterra says you are <strong>${name}</strong>, with the address <code>${shortAddress(player.address)}</code>.</p><p class="nt-guard">Press <strong>Continue</strong> only if you just pressed Play in Nanoterra yourself. If someone sent you this link, press <strong>Not me</strong>.</p><form method="post" action="/nanoterra/confirm"><input type="hidden" name="bind" value="${bind}"><button type="submit" class="primary">Continue as ${name}</button></form><form method="post" action="/nanoterra/cancel"><button type="submit">Not me</button></form>`,
+      '<meta name="robots" content="noindex">',
+    ),
   );
+}
+
+/**
+ * The screen of a press when this browser is signed in here as ANOTHER account (`current`: that account's name, or its short address). Switch is
+ * Continue (POST /nanoterra/confirm: the new session), Stay is Not me (POST /nanoterra/cancel: the session here stays), with the same cookie,
+ * `bind` field and once-only rules. Both names are escaped.
+ */
+async function switchPage(req: Request, player: Player, current: string, token: string): Promise<Response> {
+  const name = escapeHtml(player.username);
+  const now = escapeHtml(current);
+  const bind = await bindOf(token);
+  return pendingPage(
+    req,
+    token,
+    frame(
+      `Switch to ${name}?`,
+      `<h1>Switch to ${name}?</h1><p>You are signed in here as <strong>${now}</strong>.</p><form method="post" action="/nanoterra/confirm"><input type="hidden" name="bind" value="${bind}"><button type="submit" class="primary">Switch to ${name}</button></form><form method="post" action="/nanoterra/cancel"><button type="submit">Stay as ${now}</button></form>`,
+      '<meta name="robots" content="noindex">',
+    ),
+  );
+}
+
+/** A screen that waits for a press: the pending cookie is set and the state cookie dropped. */
+function pendingPage(req: Request, token: string, html: string): Response {
   // "same-origin", not "no-referrer": with no-referrer a browser sends `Origin: null` on the form's POST, and confirm() would refuse
   // the player's own press. Another site still gets no Referer from this page, and its own POST here still carries its own Origin.
   const headers = new Headers({ "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "Referrer-Policy": "same-origin" });
@@ -215,9 +265,33 @@ async function confirmPage(req: Request, player: Player, token: string): Promise
 }
 
 /**
+ * A press (`arrival: "press"`, read only after the state check): the answer with no screen, the "Switch to <name>?" screen, or null for "show the
+ * old screen" (launch.md, "The arrival field", rules 4 and 5). No session here: a new one, and the game. A session for the same address: it stays
+ * (a wallet session is never replaced by a weaker one), and the game. A session for another address: the switch screen. A fault (a session that
+ * cannot be read, a store that fails): null.
+ */
+async function pressArrival(env: Env, req: Request, player: Player, now: number): Promise<Response | null> {
+  try {
+    const signin = playerSignin(env, now);
+    const here = await signin.session(req);
+    if (here && here.address !== player.address) {
+      const known = here.via === "nanoterra" ? await playerOf(env.DB, here.address) : null;
+      return switchPage(req, player, known?.username ?? shortAddress(here.address), await pendingToken(env, player.address, now));
+    }
+    const headers = new Headers({ Location: "/", "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" });
+    if (!here) headers.append("Set-Cookie", await signin.signIn(req, player.address, "nanoterra"));
+    headers.append("Set-Cookie", setCookie(req, STATE_COOKIE, "", 0));
+    return new Response(null, { status: 303, headers });
+  } catch {
+    console.warn("Nanoterra sign-in: the press could not be used");
+    return null;
+  }
+}
+
+/**
  * GET /nanoterra/callback?code=...: trades the code for the player's details, keeps them, and shows the confirm screen with a
- * cookie that waits for Continue. It makes NO session. A bad or missing code is a 400 page, an unfinished setup a 503 page: each
- * with a link to play as a guest.
+ * cookie that waits for Continue. It makes NO session, except for a press (`pressArrival`: `arrival: "press"`, and no session here or one for
+ * the same address). A bad or missing code is a 400 page, an unfinished setup a 503 page: each with a link to play as a guest.
  */
 export async function callback(env: Env, req: Request, ip: string, now = Date.now(), fetcher: typeof fetch = fetch): Promise<Response> {
   if (req.method !== "GET") return json({ error: "Not allowed." }, 405, { Allow: "GET" });
@@ -241,6 +315,11 @@ export async function callback(env: Env, req: Request, ip: string, now = Date.no
   )
     .bind(player.address, player.username, JSON.stringify(player.look), player.record ? JSON.stringify(player.record) : null, JSON.stringify(player.items), now)
     .run();
+  // The press is read only here, after the state check and the exchange: in any doubt, the old screen.
+  if (player.press) {
+    const done = await pressArrival(env, req, player, now);
+    if (done) return done;
+  }
   return confirmPage(req, player, await pendingToken(env, player.address, now));
 }
 

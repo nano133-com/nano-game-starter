@@ -155,6 +155,26 @@ How it works (the standard OAuth shape, with a state):
    state from the cookie. It then shows a screen: **Sign in as <name>? Continue / Not me**. Only a press of **Continue** makes your game's own session
    for that address. (The screen is a second defence: it also stops a player who presses Continue by mistake from landing in a
    stranger's account without seeing the name.)
+5. **The press.** When nano133.com's answer says `arrival: "press"` (the player pressed Play for this game in this browser a moment ago),
+   there is no screen: with no session here, or a session for the same address, the player goes straight into the game. With a session
+   for another account the screen asks **Switch to <name>? Switch / Stay**. Any other answer gets the old screen. nano133.com sends the field
+   only to a game whose start route passed its press probe (the "callback" line of Check my game says "the press field is on").
+
+**If you change the sign-in code, keep these rules, or the press is not safe** (nano133.com's contract, "The arrival field"). This
+starter keeps all of them; its tests check each one (`test/nanoterra.test.ts`, `test/http.test.ts`).
+
+1. Compare the callback's `state` with the state in YOUR cookie, before the token call and before you read any field of the answer.
+   Send the token route the state from the cookie, never the one from the link.
+2. Name the state cookie with the `__Host-` prefix: Secure, `Path=/`, no `Domain`. Make it HttpOnly and `SameSite=Lax` (not Strict).
+   Let it live 10 minutes at most. Delete it at the callback after one use.
+3. Make the state from at least 16 random bytes of a secure source (`crypto.getRandomValues`), new at each start.
+4. Skip the screen only when the answer has `arrival` exactly `"press"` AND this browser has no session here or a session for the same
+   `address`. With a session for another account, ask "Switch to <name>?".
+5. In any doubt, show "Sign in as <name>?" as before: no field, another value, a failed check, an error, a session you cannot read.
+   A ticket arrival (`#nanoterra=`) always shows its screen.
+
+A local dev server on plain http cannot keep a `__Host-` cookie (it needs https). So only there (http on localhost, 127.0.0.1 or [::1])
+the cookie has no prefix (`localDev` in `src/worker/http.ts`), and nowhere else is the plain name read.
 
 The secret never goes to a page. (The one-time code is in the address of the callback request, so your Worker's request log may hold it.
 It is already used by then: it works once.)

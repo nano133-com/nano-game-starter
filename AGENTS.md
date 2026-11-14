@@ -57,7 +57,7 @@ npm run check      # typecheck + tests + build: run it before every commit
   something paints the Nanoterra character's shirt (its body when it wears no top); the free look must never hide the character that a signed-in player brought.
   The body is display only: never give a base or a size a different collider, jump or reach.
 - **Looks:** add a look to `looks.json` with a new `id`. Keep one free look (`priceUsd: 0`).
-- **The sign-in pages' look:** the confirm screen ("Sign in as <name>?") and the error pages of Sign in from Nanoterra are plain HTML
+- **The sign-in pages' look:** the confirm screen ("Sign in as <name>?"), the switch screen ("Switch to <name>?", the same card and keys) and the error pages of Sign in from Nanoterra are plain HTML
   from the Worker (`frame()` in `src/worker/nanoterra.ts`), not part of the game's bundle, so `public/nanoterra.css` is their whole look. To give
   them the game's look, change the tokens in its `:root` (colours, corners, key sizes, the fonts). Optional, and the page looks right without them:
   a picture behind the card (`--nt-picture`, `--nt-picture-tall` and `--nt-dim`, a file in `public/art/`), a logo (the "Optional: your logo"
@@ -288,7 +288,14 @@ the risk first, then change it only with tests in `test/` that show the new rule
    (`setCookie`, `readCookie`, `localDev` in `http.ts`, 2026-11-13): the sign-in cookies have the `__Host-` prefix everywhere except a local dev
    server (plain http on localhost, 127.0.0.1 or [::1]), and the plain name is read ONLY there: never go back to a rule of "https or not" (an http
    link to the live game would then read a plain cookie that a sibling subdomain can plant). The one-time code is
-   traded for the player's details by a call from the Worker, with the client secret and the state FROM THE COOKIE (never the link's); the answer is read strictly. The callback makes NO session:
+   traded for the player's details by a call from the Worker, with the client secret and the state FROM THE COOKIE (never the link's); the answer is read strictly.
+   **The press** (2026-11-13; nano133.com's `docs/agents/launch.md`, "The arrival field"): ONLY when the answer has `arrival` exactly `"press"`
+   (`pressOf`), read AFTER the state check and the exchange, the callback skips its screen: no session here, or one for the SAME address
+   (whatever its `via`: a wallet session stays), goes to the game (`pressArrival`: a new `via: "nanoterra"` session only when there was none);
+   a session for ANOTHER address gets "Switch to <name>?" ("You are signed in here as <X>.", Switch / Stay as <X>: Switch is Continue, Stay is
+   Not me, with all their rules). In any doubt (no field, another value, a session that cannot be read, a fault) the old screen. The skip is
+   safe only while the state cookie keeps the rules above (the `__Host-` name, HttpOnly, SameSite=Lax, 10 minutes, dropped after one use, 128
+   random bits, compared before the exchange): nano133.com's press probe sees the cookie and the state, never the compare. Otherwise the callback makes NO session:
    it shows "Sign in as <name>? Continue / Not me" and sets a signed pending cookie (5 minutes, SameSite=Lax). Only
    `POST /nanoterra/confirm` makes the session, and only with that cookie, an Origin of this game and the `bind` field of the screen
    (a hash of the cookie's token: a second callback in the same browser cannot ride a press on the old screen); a pending cookie works
