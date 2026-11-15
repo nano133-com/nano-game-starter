@@ -5,6 +5,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { CONFIG } from "../src/shared/config";
 import { checkPlays } from "@nano133/nanoterra/looks";
+import { connectTestSecret } from "@nano133/nanoterra/connect/conformance";
 import shippedPlays from "../plays.json";
 import { CHARACTER_NEEDS_SIGNIN, CHARACTER_SIGNIN_OFF, DEFAULT_LEGAL, isCharacter, isSigninChoice, parsePatch, pressOf, REVIEW_NOTE, signinOn, stateOf, SWITCHES } from "@nano133/nanoterra/admin";
 import { EXAMPLE_ADDRESS, type Env } from "../src/worker/env";
@@ -24,7 +25,9 @@ beforeEach(async () => {
   await db.prepare("INSERT INTO meta (key, value, at) VALUES ('salt', 'abc', 1)").run();
 });
 
-const live = (extra: Partial<Env> = {}): Env => ({ DB: db, RECEIVE_ADDRESS: owner.address, TEST_MODE: "off", NANOTERRA_CLIENT_ID: "ng_00000000000000000001", NANOTERRA_SECRET: "ns_test", ...extra });
+/** A test secret of nano133.com's shape (the package refuses a made-up one). */
+const TEST_SECRET = connectTestSecret();
+const live = (extra: Partial<Env> = {}): Env => ({ DB: db, RECEIVE_ADDRESS: owner.address, TEST_MODE: "off", NANOTERRA_CLIENT_ID: "ng_00000000000000000001", NANOTERRA_SECRET: TEST_SECRET, ...extra });
 async function adminIn(address: string, o: { ageMs?: number; via?: "wallet" | "nanoterra" } = {}) {
   const b = new Browser();
   b.jar.set("admin", await createSession(db, address, Date.now() - (o.ageMs ?? 0), o.via ?? "wallet", "admin"));
@@ -246,7 +249,8 @@ describe("the Worker reads the switches at run time", () => {
       expect(await r.text(), path).toContain("Sign-in from Nanoterra is off");
       expect(r.headers.getSetCookie().some((c) => c.startsWith("session=") || c.startsWith("__Host-session=")), path).toBe(false);
     }
-    expect((await fetchAs(live(), "/nanoterra/cancel", { method: "POST" })).status).toBe(303);
+    // Not me from the game's own page (the package's connect refuses one from another site, or with no Origin and no Sec-Fetch-Site).
+    expect((await fetchAs(live(), "/nanoterra/cancel", { method: "POST", headers: { "CF-Connecting-IP": "203.0.113.50", Origin: ORIGIN } })).status).toBe(303);
     expect((await db.prepare("SELECT COUNT(*) AS n FROM sessions").first<{ n: number }>())!.n).toBe(sessionsBefore);
     await b.call(live(), "/api/admin/game", { method: "POST", body: { signin: "exchange" } });
     expect((await fetchAs(live(), "/nanoterra/start")).status).toBe(302);

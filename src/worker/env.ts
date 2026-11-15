@@ -17,11 +17,14 @@ export interface Env {
   NANO_NODES?: string;
   /** The client id that Nanoterra gave this game (the launch page, "Sign in from Nanoterra"). A setting, not a secret. */
   NANOTERRA_CLIENT_ID?: string;
-  /** Secret: the client secret that Nanoterra showed once. Add it with `npx wrangler secret put NANOTERRA_SECRET`. */
+  /**
+   * Secret: the client secret that Nanoterra showed once (`ns_` and 43 characters). Add it with `npx wrangler secret put NANOTERRA_SECRET`. A secret
+   * of another shape (a placeholder) makes the four /nanoterra/ routes answer "set up wrong" (500); none at all, "not set up" (503).
+   */
   NANOTERRA_SECRET?: string;
   /** Optional: this game's repository on GitHub as "owner/name", so the Shelf screen in /admin can link to looks.json. A setting, not a secret. */
   GITHUB_REPO?: string;
-  /** Tests only: where the exchange goes instead of https://nano133.com. */
+  /** Tests only: a stand-in for https://nano133.com on this computer (localhost, 127.0.0.1 or [::1]; anything else is "not set up"). */
   NANOTERRA_ORIGIN?: string;
 }
 
@@ -37,18 +40,13 @@ export function receiveAddress(env: Env): string | null {
 }
 
 /**
- * An optional setting or secret (NANOTERRA_CLIENT_ID, NANOTERRA_SECRET, GITHUB_REPO; the shop reads its own the same way): its value without spaces
+ * An optional setting (GITHUB_REPO; the shop and the Nanoterra sign-in read their own the same way): its value without spaces
  * around it, or undefined when it is not set. The "Deploy to Cloudflare" setup page needs a value in every
  * field, so "none", "skip", "off" and "-" (in any case) also mean "not set".
  */
 export function setting(v?: string): string | undefined {
   const s = (v ?? "").trim();
   return s && !/^(none|skip|off|-)$/i.test(s) ? s : undefined;
-}
-
-/** Whether Nanoterra sign-in is set up: the client id and the secret are both set. */
-export function nanoterraOn(env: Env): boolean {
-  return Boolean(setting(env.NANOTERRA_CLIENT_ID) && setting(env.NANOTERRA_SECRET));
 }
 
 /** The game's GitHub repository as "owner/name", or null when it is not set or not shaped like one. */

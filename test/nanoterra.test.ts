@@ -6,7 +6,9 @@ import { baseRecord, packRecord, unpackRecord } from "@nano133/nanoterra/charact
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { ADMIN_SESSION_MS } from "../src/worker/admin";
 import type { Env } from "../src/worker/env";
-import { bindOf, callback, cancel, confirm, exchangeCode, pendingToken, pressOf, readPlayer, start } from "../src/worker/nanoterra";
+import { bindOf, exchangeCode, pendingToken, pressOf, readPlayer, setupOf } from "@nano133/nanoterra/connect";
+import { connectTestSecret } from "@nano133/nanoterra/connect/conformance";
+import { nanoterraConnect } from "../src/worker/nanoterra";
 import { playerSignin } from "../src/worker/player";
 import { Browser } from "./api";
 import { makeDb, testAccount } from "./helpers";
@@ -18,7 +20,8 @@ let close: () => Promise<void>;
 const player = testAccount();
 const owner = testAccount();
 const CODE = "A".repeat(43);
-const SECRET = "ns_test-secret-never-real";
+// A test secret of nano133.com's shape, new at each run: the package refuses a made-up one (a placeholder answers "set up wrong").
+const SECRET = connectTestSecret();
 const LOOK = { skin: "#f2c29b", hair: "#3a2a1e", shirt: "#2a9df4", pants: "#1e2a4a", shoes: "#ffffff" };
 
 beforeAll(async () => {
@@ -27,6 +30,12 @@ beforeAll(async () => {
   env = { DB: made.db, RECEIVE_ADDRESS: owner.address, TEST_MODE: "off", NANOTERRA_CLIENT_ID: "ng_00000000000000000001", NANOTERRA_SECRET: SECRET };
 });
 afterAll(() => close());
+
+/** The four routes as src/worker/index.ts mounts them (the package's, with this game's session, row and switch), one request at a time. */
+const start = (e: Env, req: Request, _ip?: string, now?: number) => nanoterraConnect(e, { now }).start(req);
+const callback = (e: Env, req: Request, _ip?: string, now?: number, fetcher?: typeof fetch) => nanoterraConnect(e, { now, fetch: fetcher }).callback(req);
+const confirm = (e: Env, req: Request, _ip?: string, now?: number) => nanoterraConnect(e, { now }).confirm(req);
+const cancel = (e: Env, req: Request, now?: number) => nanoterraConnect(e, { now }).cancel(req);
 
 const answerOf = (over: Record<string, unknown> = {}) => ({ username: "Ann", address: player.address, playerId: player.address, character: { v: 1, look: LOOK, items: ["hub.sun-hat"] }, ...over });
 type Call = { url: string; init: RequestInit };
@@ -263,7 +272,8 @@ describe("Sign in from Nanoterra", () => {
   it("a pending cookie that was changed, signed with another secret, run out or for a bad address makes no session; so does a request from another site", async () => {
     const before = await sessionCount();
     const now = Date.now();
-    const good = await pendingToken(env, player.address, now);
+    const ann = { username: "Ann", address: player.address, look: LOOK, record: null, items: [] };
+    const good = await pendingToken(SECRET, ann, now);
     const [payload, sig] = good.split(".") as [string, string];
     const bad: [string, string][] = [
       ["a changed payload", `${payload.slice(0, -2)}${payload.endsWith("AA") ? "BB" : "AA"}.${sig}`],
@@ -271,8 +281,8 @@ describe("Sign in from Nanoterra", () => {
       ["no signature", payload],
       ["three parts", `${good}.x`],
       ["a token that is not base64", "!!!.???"],
-      ["another secret", await pendingToken({ ...env, NANOTERRA_SECRET: "ns_another-secret" }, player.address, now)],
-      ["a bad address", await pendingToken(env, "nano_notanaddress", now)],
+      ["another secret", await pendingToken(connectTestSecret(), ann, now)],
+      ["a bad address", await pendingToken(SECRET, { ...ann, address: "nano_notanaddress" }, now)],
       ["too long", `${payload}.${"A".repeat(600)}`],
     ];
     for (const [name, token] of bad) expect((await press("confirm", `nanoterra-pending=${token}`, { ip: "203.0.113.60", now })).status, name).toBe(400);
@@ -328,7 +338,8 @@ describe("Sign in from Nanoterra", () => {
     const html = await res.text();
     expect(html).not.toContain("<img");
     expect(html).toContain("&#60;img src=x onerror=alert(1)&#62; &#38; &#34;q&#34; &#39;a&#39;");
-    expect(res.headers.getSetCookie()[0]!.length).toBeLessThan(400);
+    // The package's pending cookie holds the address, the name, the look and the record (never the items): under 600 characters.
+    expect(res.headers.getSetCookie()[0]!.length).toBeLessThan(600);
   });
 
   it("readPlayer keeps only what it knows, and exchangeCode times out as a refusal", async () => {
@@ -339,7 +350,7 @@ describe("Sign in from Nanoterra", () => {
     // The stand-in is the FETCHER (the fourth argument): with it in the state's place, the real fetch called nano133.com.
     let tried = 0;
     const slow = (async () => { tried++; throw new DOMException("timeout", "TimeoutError"); }) as unknown as typeof fetch;
-    expect(await exchangeCode(env, CODE, STATE, slow)).toBeNull();
+    expect(await exchangeCode(setupOf(env.NANOTERRA_CLIENT_ID, env.NANOTERRA_SECRET)!, CODE, STATE, slow)).toBeNull();
     expect(tried).toBe(1);
   });
 
@@ -393,14 +404,14 @@ describe("Sign in from Nanoterra", () => {
 
   // ---- The state: the login CSRF defence ---------------------------------------------------------------------------------------------
   describe("the state", () => {
-    const stateOf = (res: Response) => /^nanoterra-state=([0-9a-f]{32});/.exec(res.headers.getSetCookie()[0] ?? "")?.[1];
+    const stateOf = (res: Response) => /^nanoterra-state=([A-Za-z0-9_-]{32});/.exec(res.headers.getSetCookie()[0] ?? "")?.[1];
     const begin = (e: Env = env, ip = "203.0.113.60", method = "GET") => start(e, new Request(`${ORIGIN}/nanoterra/start`, { method, headers: { "CF-Connecting-IP": ip } }), ip);
 
     it("the start route keeps a new state in a cookie of this browser and goes to Nanoterra's authorize address with the client id and that state", async () => {
       const res = await begin(env, "203.0.113.61");
       expect(res.status).toBe(302);
       const state = stateOf(res);
-      expect(state).toMatch(/^[0-9a-f]{32}$/);
+      expect(state).toMatch(/^[A-Za-z0-9_-]{32}$/); // 24 random bytes in base64url
       const to = new URL(res.headers.get("Location")!);
       expect(`${to.origin}${to.pathname}`).toBe("https://nano133.com/api/nanoterra/authorize");
       expect(to.searchParams.get("client_id")).toBe("ng_00000000000000000001");
@@ -485,7 +496,7 @@ describe("Sign in from Nanoterra", () => {
     it("the state goes to Nanoterra with the code and the secret, and exchangeCode needs it", async () => {
       const calls: Call[] = [];
       const state = "d".repeat(32);
-      expect(await exchangeCode(env, CODE, state, nanoterra(200, answerOf(), calls))).not.toBeNull();
+      expect(await exchangeCode(setupOf(env.NANOTERRA_CLIENT_ID, env.NANOTERRA_SECRET)!, CODE, state, nanoterra(200, answerOf(), calls))).not.toBeNull();
       expect(JSON.parse(String(calls[0]!.init.body))).toEqual({ client_id: "ng_00000000000000000001", client_secret: SECRET, code: CODE, state });
     });
   });
@@ -517,7 +528,7 @@ describe("Sign in from Nanoterra", () => {
       const go = (ip: string) => start(env, new Request(`${LIVE}/nanoterra/start`, { headers: { "CF-Connecting-IP": ip } }), ip);
       const first = await go("198.51.100.1");
       const state = new URL(first.headers.get("Location")!).searchParams.get("state")!;
-      expect(state).toMatch(/^[0-9a-f]{32}$/);
+      expect(state).toMatch(/^[A-Za-z0-9_-]{32}$/); // 24 random bytes in base64url
       expect(first.headers.getSetCookie()).toEqual([`__Host-nanoterra-state=${state}; Path=/; Max-Age=600; HttpOnly; SameSite=Lax; Secure`]);
       expect(probe(first.headers.getSetCookie(), state)).toBeNull();
       const again = new URL((await go("198.51.100.1")).headers.get("Location")!).searchParams.get("state");

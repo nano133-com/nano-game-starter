@@ -14,7 +14,7 @@ import { adminHandler, adminSigninOf, settingsOf } from "./admin";
 import { FRIENDS_BASE, friendsHandler } from "./friends";
 import { receiveAddress, type Env } from "./env";
 import { fail, json, sameOrigin, secure, visitorIp } from "./http";
-import { callback as nanoterraCallback, cancel as nanoterraCancel, confirm as nanoterraConfirm, playerOf, signinOff, start as nanoterraStart } from "./nanoterra";
+import { nanoterraConnect, playerOf } from "./nanoterra";
 import { playerSignin, shopOf } from "./player";
 import { LIMITS, memoryLimit } from "./ratelimit";
 import { warm } from "./warm";
@@ -160,12 +160,11 @@ export default {
         // 60 seconds, not 300: a switch of /admin shows in the listing within a minute.
         return secure(json(listing(env, req, await settingsOf(env)), 200, { "Cache-Control": "public, max-age=60" }), false);
       }
-      // Sign-in from Nanoterra is a switch of /admin: while it is off, a link made before signs nobody in. ("Not me" always works.)
-      if ((path === "/nanoterra/start" || path === "/nanoterra/callback" || path === "/nanoterra/confirm") && !signinOn((await settingsOf(env)).signin)) return secure(signinOff(), false);
-      if (path === "/nanoterra/start") return secure(nanoterraStart(env, req, visitorIp(req)), false);
-      if (path === "/nanoterra/callback") return secure(await nanoterraCallback(env, req, visitorIp(req)), false);
-      if (path === "/nanoterra/confirm") return secure(await nanoterraConfirm(env, req, visitorIp(req)), false);
-      if (path === "/nanoterra/cancel") return secure(await nanoterraCancel(env, req), false);
+      // Sign in from Nanoterra: the package's four routes (src/worker/nanoterra.ts), with their own policy on every page. The switch of /admin is theirs too.
+      if (path.startsWith("/nanoterra/")) {
+        const answer = await nanoterraConnect(env).handle(req);
+        if (answer) return secure(answer, false);
+      }
       if (path.startsWith("/api/")) return secure(await handleApi(req, env), true);
       return secure(new Response("Not found", { status: 404, headers: { "Content-Type": "text/plain; charset=utf-8" } }), false);
     } catch (e) {

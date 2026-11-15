@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { defineConfig, type Plugin } from "vite";
 import { CONFIG } from "./src/shared/config.ts";
 import { headersFile } from "./src/shared/security.ts";
@@ -8,6 +10,21 @@ function securityHeadersFile(): Plugin {
     name: "security-headers-file",
     generateBundle() {
       this.emitFile({ type: "asset", fileName: "_headers", source: headersFile() });
+    },
+  };
+}
+
+/**
+ * Writes dist/client/nanoterra-kit.css: the package's stylesheet of the Sign in from Nanoterra screens (@nano133/nanoterra/connect/style.css), as it
+ * is in the installed version. The screens link it first and public/nanoterra.css (the game's own tokens) after it (src/worker/nanoterra.ts). The
+ * game keeps no copy of it in the repository: a new kit version brings its own.
+ */
+function nanoterraKitCss(): Plugin {
+  return {
+    name: "nanoterra-kit-css",
+    generateBundle() {
+      const file = createRequire(import.meta.url).resolve("@nano133/nanoterra/connect/style.css");
+      this.emitFile({ type: "asset", fileName: "nanoterra-kit.css", source: readFileSync(file, "utf8") });
     },
   };
 }
@@ -23,7 +40,7 @@ function gameText(): Plugin {
 }
 
 export default defineConfig({
-  plugins: [gameText(), securityHeadersFile()],
+  plugins: [gameText(), securityHeadersFile(), nanoterraKitCss()],
   build: {
     outDir: "dist/client",
     emptyOutDir: true,
