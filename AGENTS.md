@@ -19,12 +19,12 @@ creator's address. The Worker holds **no key**: it only reads the Nano ledger to
 | `src/client/game/` | The game: `world.ts` (the level), `character.ts` (what a character does, and the penguin), `nanoterraCharacter.ts` (the Nanoterra character), `hat.ts`, `gems.ts`, `controls.ts` (keys and thumbs; they let go when the page is left: `releaseWhenLost` from `@nano133/nanoterra/input`), `game.ts` (rules, speed, camera). `main.ts` pauses a free round when the player leaves the page (`pauseWhenLeft`, same path) and keeps it paused until Resume; a round that costs money must not stop its clock. Safe to change. |
 | `src/client/options.ts` | The player's settings (`@nano133/nanoterra/options`): one store, kept in this browser (`n133-options:gem-island`), with the Options key and panel mounted in `main.ts`. See "The options menu" below. |
 | `src/client/ui/`, `src/client/style.css` | The account sheet and the look of the page. The Looks sheet, the pay sheet, the player's sign-in sheet and the admin's sign-in **are the package's** (see "The shop and the player's sign-in" and "The admin's sign-in"); `style.css` only gives them the game's colours. Change with care (see "Never change"). |
-| `public/` | Static files: `art/wide.jpg`, `art/tall.jpg`, `favicon.svg`, `nanoterra.css` (the look of the sign-in pages: see "Safe changes"), and `boot.js` (what the start card says when the game's files do not come: see "Slow networks"). |
+| `public/` | Static files: `art/wide.jpg`, `art/tall.jpg`, `favicon.svg`, `nanoterra.css` (the game's colours for the Sign in from Nanoterra screens: see "Safe changes"), and `boot.js` (what the start card says when the game's files do not come: see "Slow networks"). |
 | `scripts/` | `check-slow.mjs` (`npm run check:slow`) and `compress-models.mjs` (`npm run compress:models`): see "Slow networks". |
 | `src/worker/` | The server. See "Never change". The shop and the player's sign-in are the package's: `src/worker/player.ts` only sets them up on this game's tables and settings. The admin's sign-in is the package's too: `src/worker/admin.ts` sets it up. |
 | `src/shared/scheme.ts` | The FROZEN passkey scheme of this game (see "The shop and the player's sign-in"). Set your domain in it once, before the first player; never change it after. |
 | `src/shared/` | Code for both sides: looks (`looks.ts`, with the rules in `@nano133/nanoterra/looks`), config, the passkey scheme, security headers. |
-| `src/worker/nanoterra.ts` | Sign in from Nanoterra (`/nanoterra/callback`, `/nanoterra/confirm`, `/nanoterra/cancel`): trades a one-time code for the player's details, shows a confirm screen (it and the error pages share one frame, `frame()`, dressed by `public/nanoterra.css`), makes a session on Continue. See "Never change". |
+| `src/worker/nanoterra.ts` | Sign in from Nanoterra: the package's part (`@nano133/nanoterra/connect/worker`, the four routes under `/nanoterra/`). The file gives it only what is this game's own: its session, the session here for a press, the `nanoterra_players` row and the switch of `/admin`. See "Never change", 9. |
 | `src/worker/friends.ts` | The game's own friends list (the admin's friends setting `"own"`): the package's handler (`@nano133/nanoterra/friends`) at `/api/friends` on the D1 tables of `migrations/0007_friends.sql`, with this game's directory of players (a Nanoterra username or a short address; never a full address to the browser). See "The friends list" below. |
 | `migrations/` | The database tables. Add a new numbered file; never edit an applied one. |
 | `test/` | Tests for money, records and sign-in. |
@@ -37,7 +37,8 @@ npm run dev        # build, apply the local database, run on http://localhost:87
 npm run check      # typecheck + tests + build: run it before every commit
 ```
 
-- Local secrets go in `.dev.vars` (copy `.dev.vars.example`). Git ignores it.
+- Local secrets go in `.dev.vars` (copy `.dev.vars.example`). Git ignores it. Sign in from Nanoterra stays off on your computer (no
+  `NANOTERRA_SECRET` there): it works on the deployed game.
 - A push to the creator's GitHub repository deploys the game (Cloudflare Workers Builds runs
   `npm run build`, then `npm run deploy`, which applies new database migrations first).
 - To deploy by hand: `npx wrangler login`, then `npm run deploy`.
@@ -57,16 +58,14 @@ npm run check      # typecheck + tests + build: run it before every commit
   something paints the Nanoterra character's shirt (its body when it wears no top); the free look must never hide the character that a signed-in player brought.
   The body is display only: never give a base or a size a different collider, jump or reach.
 - **Looks:** add a look to `looks.json` with a new `id`. Keep one free look (`priceUsd: 0`).
-- **The sign-in pages' look:** the confirm screen ("Sign in as <name>?"), the switch screen ("Switch to <name>?", the same card and keys) and the error pages of Sign in from Nanoterra are plain HTML
-  from the Worker (`frame()` in `src/worker/nanoterra.ts`), not part of the game's bundle, so `public/nanoterra.css` is their whole look. To give
-  them the game's look, change the tokens in its `:root` (colours, corners, key sizes, the fonts). Optional, and the page looks right without them:
-  a picture behind the card (`--nt-picture`, `--nt-picture-tall` and `--nt-dim`, a file in `public/art/`), a logo (the "Optional: your logo"
-  rule: a CSS background on `.nt-logo`, so the page has no `<img>`) and your own font (the file in `public/fonts/` WITH its licence, the
-  `@font-face` at the top, the name in `--nt-display` or `--nt-body`). The CSP allows only the game's own files (`style-src 'self'`,
-  `img-src 'self'`, `font-src 'self'`): no inline style, no font or picture from another site, and never loosen the CSP for a look.
-  It is markup and CSS only: keep the words, the forms, their order and the escaped name exactly as they are (`test/nanoterra.test.ts` must
-  pass unchanged). Keys stay 48 px or taller (Continue and Play as a guest 56 to 64 px). Check a phone held upright (390x844) and on its side
-  (844x390), a tablet and a computer: no sideways scroll, the card and its keys on screen.
+- **The sign-in pages' look:** the screens of Sign in from Nanoterra ("Sign in as <name>?", "Switch to <name>?" and the error pages) are the
+  package's HTML and stylesheet (`@nano133/nanoterra/connect/style.css`, which the build copies to `/nanoterra-kit.css`: never copy it into the
+  repository). `public/nanoterra.css` gives them the game's look with the package's tokens (`--n133-ink`, `--n133-paper`, `--n133-gem` and the
+  rest, with their `--n133-dark-*` twins): change those values. Optional: a picture behind the card (`--nt-picture`, `--nt-picture-tall`,
+  `--nt-dim`, a file in `public/art/`), a logo (the "Optional: your logo" rule: a CSS background, so the page has no `<img>`) and your own font
+  (the file in `public/fonts/` WITH its licence, the `@font-face` at the top). The pages' policy is the package's (`CONNECT_CSP`): only the
+  game's own files, no inline style. Never hide a part of a screen or change its words, forms or order. Keys stay 48 px or taller. Check a phone
+  upright (390x844) and on its side (844x390), a tablet and a computer: no sideways scroll, the card and its keys on screen.
 - **A look's model:** a look's slot `head`, `hand` or `back` names a model in `public/looks/` (`"slots": { "hand": "shovel" }` is
   `public/looks/shovel.glb`). `src/client/game/worn.ts` loads it (GLTFLoader, only when worn), shares it and frees it; the Nanoterra character
   hangs it on `socket(slot)` and the penguin on its own flipper, head or back. A hand model has an empty `grip_R` node where the hand holds it.
@@ -183,7 +182,8 @@ Both come from the package `@nano133/nanoterra` (since 0.9.0). The game does not
 - **The shop** (`@nano133/nanoterra/shop`): the order routes (`POST /api/orders`, `GET /api/orders/{id}`, `POST /api/orders/{id}/check`), the unique clean
   amount of each order, the match on the ledger, the price, the nodes and the payment scan. `src/worker/player.ts` makes it with `createShop(env, { catalogue:
   looks.json, player })` from `/shop/worker`; the cron (`*/10`, `scheduled` in `src/worker/index.ts`) and the admin's "Check payments now" call `shop.scan()`.
-  The page mounts `mountShop` (`/shop/panel`, with `key: false`: the game's own Looks keys call `shop.open()`) and its stylesheet. The tables are the game's own
+  The page mounts `mountShop` (`/shop/panel`, with `key: false`: the game's own Looks keys call `shop.open()`) and its stylesheet. Its pay sheet
+  (kit 0.16.0): Buy first shows the look and its price (the offer step), and a paid sheet stays on its success until "Keep playing". The tables are the game's own
   (`orders`, `owned`, `meta`, `hits`, from `migrations/0001_init.sql`): the package reads and writes them as they are.
 - **Paid rounds** (kit 0.15.0, `plays.json`; the kit's skill `add-paid-rounds` and its SPEC step 15) are OPT-IN: the starter ships `plays.json` as `[]`, so no
   Play key, no 18+ step and `"paidRounds": false`. Add a play only when the owner asks for one. The wiring stays in place: the shop gets `plays` and `legal` (`loadLegal` of the
@@ -280,31 +280,24 @@ the risk first, then change it only with tests in `test/` that show the new rule
 8. **Secrets** (`NODE_API_KEY`, `TURNSTILE_SECRET`, `NANOTERRA_SECRET`): only in Cloudflare secrets or `.dev.vars`.
    Never in code, `wrangler.jsonc`, a commit, a log or a message. Never add a seed or a private key to
    this project: the game must stay watch-only.
-9. **Sign in from Nanoterra** (`src/worker/nanoterra.ts`, the `via` column of `sessions`): `/nanoterra/start` makes a STATE and keeps it in a cookie
-   of this browser (`__Host-nanoterra-state`: Secure, Path=/, no Domain, HttpOnly, SameSite=Lax, 10 minutes; the state is 16 random bytes from
-   `crypto.getRandomValues`, new at each start), then goes to nano133.com's authorize address with the client id and the
-   state; the callback accepts `?state=` ONLY when it equals that cookie (compared in constant time, both of the right shape) and drops the cookie in
-   every answer after that (a state works once): this is the login CSRF defence, never loosen it or trade a code first. **The cookie names**
-   (`setCookie`, `readCookie`, `localDev` in `http.ts`, 2026-11-13): the sign-in cookies have the `__Host-` prefix everywhere except a local dev
-   server (plain http on localhost, 127.0.0.1 or [::1]), and the plain name is read ONLY there: never go back to a rule of "https or not" (an http
-   link to the live game would then read a plain cookie that a sibling subdomain can plant). The one-time code is
-   traded for the player's details by a call from the Worker, with the client secret and the state FROM THE COOKIE (never the link's); the answer is read strictly.
-   **The press** (2026-11-13; nano133.com's `docs/agents/launch.md`, "The arrival field"): ONLY when the answer has `arrival` exactly `"press"`
-   (`pressOf`), read AFTER the state check and the exchange, the callback skips its screen: no session here, or one for the SAME address
-   (whatever its `via`: a wallet session stays), goes to the game (`pressArrival`: a new `via: "nanoterra"` session only when there was none);
-   a session for ANOTHER address gets "Switch to <name>?" ("You are signed in here as <X>.", Switch / Stay as <X>: Switch is Continue, Stay is
-   Not me, with all their rules). In any doubt (no field, another value, a session that cannot be read, a fault) the old screen. The skip is
-   safe only while the state cookie keeps the rules above (the `__Host-` name, HttpOnly, SameSite=Lax, 10 minutes, dropped after one use, 128
-   random bits, compared before the exchange): nano133.com's press probe sees the cookie and the state, never the compare. Otherwise the callback makes NO session:
-   it shows "Sign in as <name>? Continue / Not me" and sets a signed pending cookie (5 minutes, SameSite=Lax). Only
-   `POST /nanoterra/confirm` makes the session, and only with that cookie, an Origin of this game and the `bind` field of the screen
-   (a hash of the cookie's token: a second callback in the same browser cannot ride a press on the old screen); a pending cookie works
-   once (`hits`, by its id), also against "Not me" (this stops a link that holds someone else's code from signing a victim in as that
-   person). The cookie reader compares a name exactly (`trimAscii` in `http.ts`): never go back to `trim()`, which lets a sibling subdomain
-   toss a cookie that passes for a `__Host-` one. The name on the screen is escaped. The session it makes
-   (`via: "nanoterra"`) NEVER opens `/admin` (only a wallet signature does, or a passkey that the wallet linked). A page never holds the secret, and the code is never
-   logged. Whatever the game gives a player (a look, a score, a prize) must not depend on a Nanoterra sign-in alone if it would
-   be wrong to give it to whoever holds that name: show the signed-in name first, and make clear whose account it is before a payment.
+9. **Sign in from Nanoterra** (the package's `@nano133/nanoterra/connect`, set up in `src/worker/nanoterra.ts`; the `via` column of `sessions`). The
+   state and its `__Host-nanoterra-state` cookie, the code exchange, the press (`arrival: "press"`), "Sign in as <name>?", "Switch to <name>?",
+   Continue and Not me are the PACKAGE's. **Never write or copy a state, a state cookie, a cookie reader, a token call, a compare, a screen or its
+   forms into this game**, and never wrap the routes with a looser check. `test/connectConformance.test.ts` runs the package's conformance suite
+   on this game's mounted Worker: it must pass unchanged. What the game owns, and its rules:
+   - **The client id** (`NANOTERRA_CLIENT_ID`, a setting) and **the secret** (`NANOTERRA_SECRET`, a secret: see 8). The secret is exactly what
+     Launch showed (`ns_` and 43 characters): the package answers "set up wrong" (500) for any other text, and "not set up" (503) for none.
+     Never put a placeholder there, and never turn on the package's `localDevSecret` in this game. A test uses `connectTestSecret()`.
+   - **`signIn`**: the player's session for the address that Nanoterra proved, made by the package's player sign-in with the word `"nanoterra"`.
+     That session NEVER opens `/admin` (only a wallet signature does, or a passkey that the wallet linked): never make an admin login there.
+   - **`session`** (the session in this browser, so a press can skip the screen), **`keep`** (the `nanoterra_players` row, the only place
+     that saves the owned items) and **`enabled`** (the switch of `/admin`).
+   - **Where the player goes after**: the package's default, `/` on this site. A different one is a fixed path in the code, never from a request.
+   The package is stricter than the starter's old copy, and stays so: Continue and Not me only from the game's own page (with no Origin, only
+   `Sec-Fetch-Site: same-origin`), a name with a control or direction character refused, the answer read up to 32 KB, 24 random bytes of state.
+   The game is played at the root of its address (the routes answer there only). A page never holds the secret, and the code is never
+   logged. Whatever the game gives a player (a look, a score, a prize) must not depend on a Nanoterra sign-in alone if it would be wrong to give
+   it to whoever holds that name: show the signed-in name first, and make clear whose account it is before a payment.
 
 ## Good to know
 

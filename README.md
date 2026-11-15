@@ -143,10 +143,12 @@ When your game is listed in Nanoterra, a player who is signed in at nano133.com 
 player agrees once, on a card, to send their username, their Nano address and their character to your game. Nothing is sent
 otherwise, and a player can turn it off for your game at any time.
 
-How it works (the standard OAuth shape, with a state):
+How it works (the standard OAuth shape, with a state). Every step is the package's part,
+[`@nano133/nanoterra/connect`](https://www.npmjs.com/package/@nano133/nanoterra) (its README, "Nanoterra connect"); `src/worker/nanoterra.ts`
+only gives it your game's own session, its table of Nanoterra players and the switch of `/admin`.
 
-1. Nanoterra's Play key sends the player to `/nanoterra/start`. Your Worker makes a random **state**, keeps it in a cookie of that
-   browser (`__Host-nanoterra-state`, 10 minutes) and sends the browser to nano133.com with your client id and the state.
+1. Nanoterra's Play key sends the player to `/nanoterra/start`. Your Worker makes a random **state** (24 random bytes), keeps it in a cookie of
+   that browser (`__Host-nanoterra-state`, 10 minutes) and sends the browser to nano133.com with your client id and the state.
 2. Nanoterra checks that the player is signed in, an adult, and agreed to play your game. It makes a one-time code (60 seconds, used
    once) **for that state** and sends the browser back to `/nanoterra/callback?code=...&state=...`.
 3. The callback accepts the link **only when the state in it is the state in this browser's cookie**. A link that someone else made has a
@@ -160,21 +162,10 @@ How it works (the standard OAuth shape, with a state):
    for another account the screen asks **Switch to <name>? Switch / Stay**. Any other answer gets the old screen. nano133.com sends the field
    only to a game whose start route passed its press probe (the "callback" line of Check my game says "the press field is on").
 
-**If you change the sign-in code, keep these rules, or the press is not safe** (nano133.com's contract, "The arrival field"). This
-starter keeps all of them; its tests check each one (`test/nanoterra.test.ts`, `test/http.test.ts`).
-
-1. Compare the callback's `state` with the state in YOUR cookie, before the token call and before you read any field of the answer.
-   Send the token route the state from the cookie, never the one from the link.
-2. Name the state cookie with the `__Host-` prefix: Secure, `Path=/`, no `Domain`. Make it HttpOnly and `SameSite=Lax` (not Strict).
-   Let it live 10 minutes at most. Delete it at the callback after one use.
-3. Make the state from at least 16 random bytes of a secure source (`crypto.getRandomValues`), new at each start.
-4. Skip the screen only when the answer has `arrival` exactly `"press"` AND this browser has no session here or a session for the same
-   `address`. With a session for another account, ask "Switch to <name>?".
-5. In any doubt, show "Sign in as <name>?" as before: no field, another value, a failed check, an error, a session you cannot read.
-   A ticket arrival (`#nanoterra=`) always shows its screen.
-
-A local dev server on plain http cannot keep a `__Host-` cookie (it needs https). So only there (http on localhost, 127.0.0.1 or [::1])
-the cookie has no prefix (`localDev` in `src/worker/http.ts`), and nowhere else is the plain name read.
+The package holds these rules for every game that uses it, and `test/connectConformance.test.ts` runs its conformance suite on this game's
+Worker: never write your own state, cookie, token call or screen. It is strict where an older copy was not: **Continue and Not me work only
+from your game's own page** (a press with no Origin passes only with `Sec-Fetch-Site: same-origin`), **a name with a control or direction
+character is refused**, and the answer from nano133.com is read up to 32 KB.
 
 The secret never goes to a page. (The one-time code is in the address of the callback request, so your Worker's request log may hold it.
 It is already used by then: it works once.)
@@ -184,9 +175,15 @@ To switch it on:
 1. In Nanoterra's launch page (nano133.com/build/nanoterra/launch, step 6, after your game is sent), press **Make my secret**. It
    shows the client id and the secret **once**. Save them now: Nanoterra keeps only a one-way code.
 2. Put the client id in `NANOTERRA_CLIENT_ID` (`wrangler.jsonc`, or the dashboard). Add the secret with
-   `npx wrangler secret put NANOTERRA_SECRET` (never in a file you commit).
+   `npx wrangler secret put NANOTERRA_SECRET` (never in a file you commit). Paste it exactly as Launch showed it (`ns_` and 43 letters,
+   digits, `-` or `_`): any other text (a placeholder, a cut-off copy) makes the four `/nanoterra/` pages say "Nanoterra sign-in is set up
+   wrong", and nobody signs in. With no secret at all they say "not set up". Both pages offer Play as a guest.
 3. Keep `"signin": "exchange"` in `game.config.json`. Deploy. Nanoterra's check then tries your callback with a bad code (it must be refused) and
    reads your start route (it must set a cookie and redirect to nano133.com's authorize address with your client id and a state).
+
+**On your computer** (`npm run dev`), leave `NANOTERRA_SECRET` out of `.dev.vars`: sign-in from Nanoterra then says "not set up" and the
+rest of the game works. Nanoterra sends its players to your live game's address, never to your computer, so the real sign-in is tried on the
+deployed game. `npm test` checks the whole flow with a stand-in for nano133.com.
 
 What a player signed in from Nanoterra gets here: a session for the address Nanoterra named. It can show the player's name,
 own looks and order looks like any signed-in player. It **never opens `/admin`**: only a wallet signature does (or a passkey that the wallet linked).
@@ -221,8 +218,12 @@ for the little penguin of `character.ts` (or for a character of your own). The N
 
 **Be honest about whose account it is.** The state and the confirm screen close the old hole (a link that signs a victim in as the
 sender). Still show the signed-in name on the first screen (this starter does, in the account button), and before any payment make clear
-whose account it is. If you write your own game's server instead of using this starter, keep the state in a cookie and compare it at the
-callback: that comparison is what protects your players.
+whose account it is. If you write your own game's server instead of using this starter, use the same package part (`/connect/worker` for a
+Worker, `/connect/node` for Node) and run its conformance suite on your routes: never write the state and its compare yourself.
+
+**The screens' look.** The screens are the package's: the build copies its stylesheet to `/nanoterra-kit.css`, and `public/nanoterra.css`
+gives them your game's colours with the package's `--n133-*` tokens (the same names as the shop's). Change only those values (and, if you
+want, a picture, a logo or your font: the file says how). Check a phone upright (390x844) and on its side (844x390), a tablet and a computer.
 
 Use the details only to sign the player in to your game (Nanoterra's Terms). Your own records of them are yours to protect; Nanoterra
 cannot delete them for the player.
@@ -362,7 +363,8 @@ npm run dev                       # http://localhost:8787
 npm run check                     # types, tests and build
 ```
 
-The tests use a fake Nano node and keys made in the test: no network and no money.
+The tests use a fake Nano node and keys made in the test: no network and no money. Sign in from Nanoterra stays off on your computer
+(no `NANOTERRA_SECRET` in `.dev.vars`): see "Sign in from Nanoterra".
 
 ## Moving to a new kit version
 
@@ -382,6 +384,11 @@ Move the kit with `npm install @nano133/nanoterra@<version>`, then run `npm run 
   with its price (the offer step; `offer: false` in `mountShop` keeps the 0.15 flow), and a paid sheet stays on its success until "Keep
   playing". A test of your own that pins the shop's words or its class names changes (the kit's CHANGELOG lists them). Optional:
   `preview`, `next` and `celebrate` in `mountShop`, and the new `--n133-*` tokens in `style.css` (the kit's README, "The pay sheet").
+- **0.17.0 (Sign in from Nanoterra in the kit):** the starter's own `src/worker/nanoterra.ts` became the kit's part (`@nano133/nanoterra/connect`;
+  the kit's README, "Moving the game starter onto the part"). A copy of the game made before this change can follow the same steps. Check your
+  live `NANOTERRA_SECRET` first: the kit refuses a secret that is not the one Launch showed (`ns_` and 43 characters) with "set up wrong".
+  A test secret is `connectTestSecret()` from `@nano133/nanoterra/connect/conformance`. A "Sign in as <name>?" screen that is open at the
+  deploy fails once ("That sign-in has run out"): the player presses Play again.
 
 ## Files you will change
 
@@ -396,9 +403,9 @@ Move the kit with `npm install @nano133/nanoterra@<version>`, then run `npm run 
 | `src/shared/scheme.ts` | Your domain in the passkey scheme: ONCE, before your first player (see "The shop and the sign-in") |
 | `public/art/` | The listing pictures (`wide.jpg` 1600×900, `tall.jpg` 900×1600) |
 
-Do not change the payment check, the reservation, the admin guard or the sign-in. The shop, the player's sign-in and the admin's sign-in come from the package
-`@nano133/nanoterra`: do not copy their code into your game. `AGENTS.md` says why.
+Do not change the payment check, the reservation, the admin guard or the sign-in. The shop, the player's sign-in, the admin's sign-in and Sign in from
+Nanoterra come from the package `@nano133/nanoterra`: do not copy their code into your game. `AGENTS.md` says why.
 
-MIT license. Copyright Pugs, LLC. Made by [nano133.com](https://nano133.com). The shop and the two sign-ins (the player's and the admin's) are
-[`@nano133/nanoterra`](https://www.npmjs.com/package/@nano133/nanoterra); Sign in with Nano is
+MIT license. Copyright Pugs, LLC. Made by [nano133.com](https://nano133.com). The shop, the two sign-ins (the player's and the admin's) and Sign in
+from Nanoterra are [`@nano133/nanoterra`](https://www.npmjs.com/package/@nano133/nanoterra); Sign in with Nano is
 [`@nano133/signin`](https://www.npmjs.com/package/@nano133/signin).

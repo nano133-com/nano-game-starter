@@ -13,6 +13,7 @@
 # Optional: the secret key of a Cloudflare Turnstile widget (its site key is TURNSTILE_SITE_KEY).
 # TURNSTILE_SECRET=
 
-# Optional: the client secret that Nanoterra shows once on its launch page (the client id goes in NANOTERRA_CLIENT_ID in
-# wrangler.jsonc). It lets a player who is signed in at Nanoterra arrive here signed in. Never put it in a page or a log.
-# NANOTERRA_SECRET=
+# Optional, and only on Cloudflare: the client secret that Nanoterra shows once on its launch page (the client id goes in
+# NANOTERRA_CLIENT_ID in wrangler.jsonc). It lets a player who is signed in at Nanoterra arrive here signed in. Add it with
+# `npx wrangler secret put NANOTERRA_SECRET`, exactly as Launch showed it (any other text makes the sign-in say "set up wrong").
+# Leave it out here: on your computer sign-in from Nanoterra stays off ("not set up"), and the rest of the game works.

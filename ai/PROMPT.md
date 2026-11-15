@@ -26,6 +26,8 @@ While you work:
 - Players sign in with a passkey, Berry Wallet, NanChat or Nautilus: the package @nano133/nanoterra (path /player-signin). Keep all four. The
   shop is the package's too (path /shop): never copy its code into this game. The passkey scheme in `src/shared/scheme.ts` is frozen: ask me for my
   game's domain before the first player, and never change it after.
+- Sign in from Nanoterra is the package's too (path /connect): never write your own state, cookie or sign-in screen. On my computer it stays
+  off (no `NANOTERRA_SECRET` in `.dev.vars`); it works on the deployed game.
 - Looks only change how the character looks. Every look shows its price. Never add random items, loot
   boxes or anything a player buys without knowing what it is.
 - Never change the `id` of a look that someone may already own.
