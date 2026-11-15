@@ -174,7 +174,7 @@ To switch it on:
 
 1. In Nanoterra's launch page (nano133.com/build/nanoterra/launch, step 6, after your game is sent), press **Make my secret**. It
    shows the client id and the secret **once**. Save them now: Nanoterra keeps only a one-way code.
-2. Put the client id in `NANOTERRA_CLIENT_ID` (`wrangler.jsonc`, or the dashboard). Add the secret with
+2. Put the client id in `NANOTERRA_CLIENT_ID` (`wrangler.jsonc`: a value set only in the dashboard is replaced by the file's `none` at the next deploy). Add the secret with
    `npx wrangler secret put NANOTERRA_SECRET` (never in a file you commit). Paste it exactly as Launch showed it (`ns_` and 43 letters,
    digits, `-` or `_`): any other text (a placeholder, a cut-off copy) makes the four `/nanoterra/` pages say "Nanoterra sign-in is set up
    wrong", and nobody signs in. With no secret at all they say "not set up". Both pages offer Play as a guest.
