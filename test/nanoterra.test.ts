@@ -1,6 +1,8 @@
-// Sign in from Nanoterra (src/worker/nanoterra.ts): the callback trades a one-time code for the player's details with a call from
-// the server and shows a confirm screen; only a press of Continue (from the same browser and the game's own page) makes a session,
-// and that session never opens /admin. Nanoterra itself is a stand-in here (a fake fetch).
+// Sign in from Nanoterra (src/worker/nanoterra.ts, on the package's @nano133/nanoterra/connect): the callback trades a one-time code for the
+// player's details with a call from the server and shows a confirm screen; only a press of Continue (from the same browser and the game's own
+// page) makes a session, and that session never opens /admin. Nanoterra itself is a stand-in here (a fake fetch). The protocol's rules on the
+// live game (https) are the package's conformance suite, run on this game's mounted Worker in test/connectConformance.test.ts; this file keeps
+// what is this game's own (its session, its row, /api/me, /admin, the switch screen's names) and the flow on a local dev server (plain http).
 
 import { baseRecord, packRecord, unpackRecord } from "@nano133/nanoterra/character/record";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -165,42 +167,6 @@ describe("Sign in from Nanoterra", () => {
     expect(ADMIN_SESSION_MS).toBeGreaterThan(0);
   });
 
-  it("a code of the wrong shape or a missing code is a 400 page and makes no call", async () => {
-    const calls: Call[] = [];
-    for (const code of [null, "", "short", "A".repeat(42), "A".repeat(44), `${"A".repeat(42)}!`, "../../x"]) {
-      const res = await visit(code, env, "203.0.113.14", nanoterra(200, answerOf(), calls));
-      expect(res.status).toBe(400);
-      expect(res.headers.get("Content-Type")).toContain("text/html");
-      expect(await res.text()).toContain('<a href="/">Play as a guest</a>');
-    }
-    expect(calls).toHaveLength(0);
-  });
-
-  it("a refusal, a fault or a wrong answer makes no session", async () => {
-    const before = (await env.DB.prepare("SELECT COUNT(*) AS n FROM sessions").first<{ n: number }>())!.n;
-    const refusals: [string, typeof fetch][] = [
-      ["a 400 refusal", nanoterra(400, { error: "invalid" })],
-      ["a 500", nanoterra(500, "boom")],
-      ["a redirect", nanoterra(302, "")],
-      ["not JSON", nanoterra(200, "<html>")],
-      ["a network fault", (async () => { throw new TypeError("network"); }) as unknown as typeof fetch],
-      ["a answer that is too large", nanoterra(200, JSON.stringify({ pad: "x".repeat(5000) }))],
-      ["a bad address", nanoterra(200, answerOf({ address: "nano_notanaddress", playerId: "nano_notanaddress" }))],
-      ["a playerId that is not the address", nanoterra(200, answerOf({ playerId: owner.address }))],
-      ["an empty name", nanoterra(200, answerOf({ username: "  " }))],
-      ["a name over 60 characters", nanoterra(200, answerOf({ username: "x".repeat(61) }))],
-      ["a character of version 2", nanoterra(200, answerOf({ character: { v: 2, look: LOOK, items: [] } }))],
-      ["a look colour that is not hex", nanoterra(200, answerOf({ character: { v: 1, look: { ...LOOK, shirt: "red" }, items: [] } }))],
-      ["a missing look part", nanoterra(200, answerOf({ character: { v: 1, look: { skin: LOOK.skin }, items: [] } }))],
-    ];
-    for (const [name, fetcher] of refusals) {
-      const res = await visit(CODE, env, `203.0.113.${20 + refusals.findIndex(([n]) => n === name)}`, fetcher);
-      expect(res.status, name).toBe(400);
-      expect(res.headers.getSetCookie().every((c) => c.startsWith("nanoterra-state=; ")), name).toBe(true);
-    }
-    expect((await env.DB.prepare("SELECT COUNT(*) AS n FROM sessions").first<{ n: number }>())!.n).toBe(before);
-  });
-
   it("is off until both the client id and the secret are set", async () => {
     for (const e of [{ ...env, NANOTERRA_SECRET: undefined }, { ...env, NANOTERRA_CLIENT_ID: "none" }, { ...env, NANOTERRA_SECRET: "  " }, { ...env, NANOTERRA_CLIENT_ID: undefined }] as Env[]) {
       const calls: Call[] = [];
@@ -209,16 +175,6 @@ describe("Sign in from Nanoterra", () => {
       expect(calls).toHaveLength(0);
       expect((await press("confirm", null, { e })).status).toBe(503);
     }
-  });
-
-  it("only GET works, and one address gets 20 tries a minute", async () => {
-    const post = await callback(env, new Request(`${ORIGIN}/nanoterra/callback?code=${CODE}`, { method: "POST" }), "203.0.113.41");
-    expect(post.status).toBe(405);
-    expect((await press("confirm", null, { method: "GET" })).status).toBe(405);
-    expect((await press("cancel", null, { method: "GET" })).status).toBe(405);
-    let last = 0;
-    for (let i = 0; i < 22 && last !== 429; i++) last = (await visit(CODE, env, "203.0.113.42", nanoterra(400, { error: "invalid" }))).status;
-    expect(last).toBe(429);
   });
 
   it("the secret is in the call to Nanoterra and nowhere else: not in the page, the cookie, the log or the stored rows", async () => {
@@ -444,61 +400,6 @@ describe("Sign in from Nanoterra", () => {
       expect(done.status).toBe(303);
       expect(pairOf(done, "session")).toMatch(/^session=[0-9a-f]{64}$/);
     });
-
-    it("a link without a state, or with one that is not in this browser's cookie, trades nothing: this is login CSRF", async () => {
-      const calls: Call[] = [];
-      const fetcher = nanoterra(200, answerOf(), calls);
-      const before = await sessionCount();
-      const attacker = "a".repeat(32);
-      const victim = "b".repeat(32);
-      const cases: [string, { state?: string | null; cookie?: string | null }][] = [
-        ["no state in the link", { state: null }],
-        ["no state cookie in this browser (the attacker's link, opened by a victim who never pressed Play here)", { state: attacker, cookie: null }],
-        ["another state in this browser's cookie (the victim started once, the link is the attacker's)", { state: attacker, cookie: victim }],
-        ["a state of the wrong shape in the link", { state: "short", cookie: "short" }],
-        ["a state of the wrong shape in the cookie", { state: attacker, cookie: "x".repeat(200) }],
-        ["an empty state", { state: "", cookie: "" }],
-        ["a state that differs in its last character", { state: `${"c".repeat(31)}d`, cookie: "c".repeat(32) }],
-      ];
-      for (const [name, o] of cases) {
-        const res = await visit(CODE, env, `203.0.113.${70 + cases.findIndex(([n]) => n === name)}`, fetcher, o);
-        expect(res.status, name).toBe(400);
-        expect(await res.text(), name).toContain("did not start in this browser");
-        expect(res.headers.getSetCookie().filter((c) => !c.startsWith("nanoterra-state=; ")), name).toEqual([]);
-      }
-      expect(calls).toHaveLength(0);
-      expect(await sessionCount()).toBe(before);
-    });
-
-    it("a state works once: the answer drops the cookie, so the same link opened again is refused", async () => {
-      const state = stateOf(await begin(env, "203.0.113.80"))!;
-      const calls: Call[] = [];
-      const first = await visit(CODE, env, "203.0.113.80", nanoterra(200, answerOf(), calls), { state, cookie: state });
-      expect(first.status).toBe(200);
-      // The browser has dropped the cookie (Max-Age=0): the same link again has no cookie to match.
-      const again = await visit(CODE, env, "203.0.113.80", nanoterra(200, answerOf(), calls), { state, cookie: null });
-      expect(again.status).toBe(400);
-      expect(calls).toHaveLength(1);
-      // A refused exchange drops it too.
-      const state2 = stateOf(await begin(env, "203.0.113.81"))!;
-      const refused = await visit(CODE, env, "203.0.113.81", nanoterra(400, { error: "invalid" }), { state: state2, cookie: state2 });
-      expect(refused.status).toBe(400);
-      expect(refused.headers.getSetCookie()).toEqual(["nanoterra-state=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax"]);
-    });
-
-    it("the token route gets the state from this browser's cookie", async () => {
-      const calls: Call[] = [];
-      const state = "e".repeat(32);
-      expect((await visit(CODE, env, "203.0.113.82", nanoterra(200, answerOf(), calls), { state, cookie: state })).status).toBe(200);
-      expect(JSON.parse(String(calls[0]!.init.body)).state).toBe(state);
-    });
-
-    it("the state goes to Nanoterra with the code and the secret, and exchangeCode needs it", async () => {
-      const calls: Call[] = [];
-      const state = "d".repeat(32);
-      expect(await exchangeCode(setupOf(env.NANOTERRA_CLIENT_ID, env.NANOTERRA_SECRET)!, CODE, state, nanoterra(200, answerOf(), calls))).not.toBeNull();
-      expect(JSON.parse(String(calls[0]!.init.body))).toEqual({ client_id: "ng_00000000000000000001", client_secret: SECRET, code: CODE, state });
-    });
   });
 
   // ---- The state cookie on the live game (https): the `__Host-` name only ------------------------------------------------------------------------
@@ -510,30 +411,8 @@ describe("Sign in from Nanoterra", () => {
       if (cookie !== null) headers.set("Cookie", cookie);
       return callback(env, new Request(`${origin}/nanoterra/callback?code=${CODE}&state=${state}`, { headers }), ip, Date.now(), fetcher);
     };
-    /**
-     * A copy of nano133.com's press probe (`pressProblem`, app/launch/check.server.ts on its branch arrival-press): a `__Host-` cookie with Secure,
-     * HttpOnly, Path=/, SameSite=Lax and no Domain, and a state of 22 characters or more (32 when it is hex only). Null when it passes.
-     */
-    const probe = (setCookies: string[], state: string): string | null => {
-      const host = setCookies.filter((c) => /^__Host-[^=;\s]+=/.test(c));
-      if (!host.length) return "no __Host- cookie";
-      const attrs = host[0]!.split(";").slice(1).map((a) => a.trim().toLowerCase());
-      for (const a of ["secure", "httponly", "path=/", "samesite=lax"]) if (!attrs.includes(a)) return `no ${a}`;
-      if (attrs.some((a) => a.startsWith("domain="))) return "a Domain";
-      if (state.length < 22 || (/^[0-9a-f]+$/i.test(state) && state.length < 32)) return "a short state";
-      return null;
-    };
-
-    it("the start route sets __Host-nanoterra-state (Secure, Path=/, no Domain, HttpOnly, SameSite=Lax, 10 minutes) with a new 128-bit state: the press probe passes", async () => {
-      const go = (ip: string) => start(env, new Request(`${LIVE}/nanoterra/start`, { headers: { "CF-Connecting-IP": ip } }), ip);
-      const first = await go("198.51.100.1");
-      const state = new URL(first.headers.get("Location")!).searchParams.get("state")!;
-      expect(state).toMatch(/^[A-Za-z0-9_-]{32}$/); // 24 random bytes in base64url
-      expect(first.headers.getSetCookie()).toEqual([`__Host-nanoterra-state=${state}; Path=/; Max-Age=600; HttpOnly; SameSite=Lax; Secure`]);
-      expect(probe(first.headers.getSetCookie(), state)).toBeNull();
-      const again = new URL((await go("198.51.100.1")).headers.get("Location")!).searchParams.get("state");
-      expect(again).not.toBe(state);
-    });
+    // The __Host- cookie's attributes, the state's shape and nano133.com's press probe on the live game: the package's suite, S2 to S4
+    // (test/connectConformance.test.ts).
 
     it("reads only the __Host- name: a plain nanoterra-state cookie (planted by a sibling subdomain) trades nothing, on https and on http to the real host", async () => {
       const calls: Call[] = [];
@@ -551,16 +430,6 @@ describe("Sign in from Nanoterra", () => {
       expect(calls).toHaveLength(0);
     });
 
-    it("with its own __Host- cookie the sign-in works, the token route gets that state, and the answer drops the cookie by its __Host- name", async () => {
-      const calls: Call[] = [];
-      const res = await at(LIVE, `__Host-nanoterra-state=${STATE}`, "198.51.100.20", nanoterra(200, answerOf(), calls));
-      expect(res.status).toBe(200);
-      expect(await res.text()).toContain("Sign in as Ann?");
-      expect(JSON.parse(String(calls[0]!.init.body)).state).toBe(STATE);
-      const cookies = res.headers.getSetCookie();
-      expect(cookies[0]).toMatch(/^__Host-nanoterra-pending=[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+; Path=\/; Max-Age=300; HttpOnly; SameSite=Lax; Secure$/);
-      expect(cookies[1]).toBe("__Host-nanoterra-state=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax; Secure");
-    });
   });
 
   // ---- The press: `arrival: "press"` (nano133.com's launch.md, "The arrival field") ------------------------------------------------------
@@ -599,17 +468,6 @@ describe("Sign in from Nanoterra", () => {
       expect(cookies[0]).toMatch(/^nanoterra-pending=[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+; Path=\/; Max-Age=300; HttpOnly; SameSite=Lax$/);
       expect(cookies[1]).toBe("nanoterra-state=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax");
       expect(res.headers.get("Referrer-Policy")).toBe("same-origin");
-    });
-
-    it('a field that is not exactly "press": the old screen, and no session', async () => {
-      const before = await sessionCount();
-      const values: unknown[] = ["Press", "press ", "PRESS", true, 1, ["press"], { press: true }, null, ""];
-      for (const [i, v] of values.entries()) {
-        const res = await arrive(`198.51.100.${40 + i}`, nanoterra(200, answerOf({ arrival: v })));
-        expect(res.status, JSON.stringify(v)).toBe(200);
-        expect(await res.text(), JSON.stringify(v)).toContain("Sign in as Ann?");
-      }
-      expect(await sessionCount()).toBe(before);
     });
 
     it("a press with no session here: the session at once and the game, with no screen", async () => {
