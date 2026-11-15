@@ -378,6 +378,10 @@ Move the kit with `npm install @nano133/nanoterra@<version>`, then run `npm run 
   that builds the admin's game state by hand adds `legal: DEFAULT_LEGAL`. The admin's press may be 2048 bytes (was 512). The listing file
   gets `paidRounds: paidRoundsOn(plays)`. A game that sells no paid round still needs the migration file, because the starter's admin
   store reads the plays' tables (`createD1Store(env.DB, { plays: true })`).
+- **0.16.0 (the new pay sheet):** no code change. Buy in the kit's list of looks (the starter's Looks keys open it) first shows the look large
+  with its price (the offer step; `offer: false` in `mountShop` keeps the 0.15 flow), and a paid sheet stays on its success until "Keep
+  playing". A test of your own that pins the shop's words or its class names changes (the kit's CHANGELOG lists them). Optional:
+  `preview`, `next` and `celebrate` in `mountShop`, and the new `--n133-*` tokens in `style.css` (the kit's README, "The pay sheet").
 
 ## Files you will change
 
