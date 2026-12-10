@@ -27,7 +27,7 @@ creator's address. The Worker holds **no key**: it only reads the Nano ledger to
 | `src/worker/nanoterra.ts` | Sign in from Nanoterra: the package's part (`@nano133/nanoterra/connect/worker`, the four routes under `/nanoterra/`). The file gives it only what is this game's own: its session, the session here for a press, the `nanoterra_players` row and the switch of `/admin`. See "Never change", 9. |
 | `src/worker/friends.ts` | The game's own friends list (the admin's friends setting `"own"`): the package's handler (`@nano133/nanoterra/friends`) at `/api/friends` on the D1 tables of `migrations/0007_friends.sql`, with this game's directory of players (a Nanoterra username or a short address; never a full address to the browser). See "The friends list" below. |
 | `migrations/` | The database tables. Add a new numbered file; never edit an applied one. |
-| `test/` | Tests for money, records and sign-in. |
+| `test/` | Tests for the policy's frames (`headers.test.ts`), money, records and sign-in. |
 
 ## How to work
 
