@@ -25,7 +25,7 @@ beforeEach(async () => {
   await db.prepare("INSERT INTO meta (key, value, at) VALUES ('salt', 'abc', 1)").run();
 });
 
-/** A test secret of nano133.com's shape (the package refuses a made-up one). */
+/** A test secret of Nanoterra's shape (the package refuses a made-up one). */
 const TEST_SECRET = connectTestSecret();
 const live = (extra: Partial<Env> = {}): Env => ({ DB: db, RECEIVE_ADDRESS: owner.address, TEST_MODE: "off", NANOTERRA_CLIENT_ID: "ng_00000000000000000001", NANOTERRA_SECRET: TEST_SECRET, ...extra });
 async function adminIn(address: string, o: { ageMs?: number; via?: "wallet" | "nanoterra" } = {}) {

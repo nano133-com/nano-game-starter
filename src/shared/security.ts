@@ -8,7 +8,7 @@ import { mergeCsp, SHOP_CSP } from "@nano133/nanoterra/shop";
 export const TURNSTILE_ORIGIN = "https://challenges.cloudflare.com";
 
 /** Nanoterra's friends window (the admin's friends setting "nanoterra") is a frame from here: `/embed/friends?game=<id>&v=1`. */
-export const NANOTERRA_ORIGIN = "https://nano133.com";
+export const NANOTERRA_ORIGIN = "https://nanoterra.party";
 
 /** The game's own policy. The shop's needs (SHOP_CSP: Turnstile, and its calls to this site) are merged in below; never replace this list with the package's. */
 const GAME_POLICY = [

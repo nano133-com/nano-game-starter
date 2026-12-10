@@ -44,9 +44,9 @@ straight to your own wallet. You change the game with your AI assistant.
    push to GitHub goes live by itself. A ready prompt is in `ai/PROMPT.md`.
 6. **Sell, and get listed.** Before your first player, put your game on its own domain and write that domain in
    `src/shared/scheme.ts`, once (see [The shop and the sign-in](#the-shop-and-the-sign-in)). Set `TEST_MODE` to `off`, buy a cheap look yourself, and check `/admin`.
-   Your game's listing file is at `https://<your game>/nano-game.json`. When the Nano Island creator
-   program opens ([nano133.com/build/islands](https://nano133.com/build/islands)), Nano Island lists your
-   game from that file; the sale stays with you.
+   Your game's listing file is at `https://<your game>/nano-game.json`. Send that address on Nanoterra's launch
+   page ([nanoterra.party/launch](https://nanoterra.party/launch)), and Nanoterra lists your game from that file;
+   the sale stays with you.
 
 ## Optional: stop an AI crawler that costs you money
 
@@ -78,7 +78,7 @@ drawn once when the Shelf opens: `src/client/ui/lookPreview.ts`), its price (and
 the rules of the looks ladder in [`@nano133/nanoterra`](https://www.npmjs.com/package/@nano133/nanoterra) (path `/looks`): at least one free look, prices with at most 4 decimals (no minimum: $0.005 is half a cent), and **a
 look that a player owns stays in the file** (it cannot be removed here).
 
-**The Shelf changes nothing in your game.** It works on a draft in your browser and sends nothing to the server, nothing to nano133.com and
+**The Shelf changes nothing in your game.** It works on a draft in your browser and sends nothing to the server, nothing to Nanoterra and
 nothing to GitHub. When you like the draft, press **Copy looks.json** and put the text in `looks.json` in your repository, or press
 **Copy for my AI** and give it to your AI assistant. Push to GitHub: your game builds again and the new looks go live. If you set
 `GITHUB_REPO` (for example `your-name/your-game`) in `wrangler.jsonc`, the Shelf also links to `looks.json` on GitHub. The Shelf is part of
@@ -139,7 +139,7 @@ so that it counts once). `npm run deploy` applies it; on an older copy of the ga
 
 ## Sign in from Nanoterra
 
-When your game is listed in Nanoterra, a player who is signed in at nano133.com can press Play and arrive here signed in. The
+When your game is listed in Nanoterra, a player who is signed in at nanoterra.party can press Play and arrive here signed in. The
 player agrees once, on a card, to send their username, their Nano address and their character to your game. Nothing is sent
 otherwise, and a player can turn it off for your game at any time.
 
@@ -148,7 +148,7 @@ How it works (the standard OAuth shape, with a state). Every step is the package
 only gives it your game's own session, its table of Nanoterra players and the switch of `/admin`.
 
 1. Nanoterra's Play key sends the player to `/nanoterra/start`. Your Worker makes a random **state** (24 random bytes), keeps it in a cookie of
-   that browser (`__Host-nanoterra-state`, 10 minutes) and sends the browser to nano133.com with your client id and the state.
+   that browser (`__Host-nanoterra-state`, 10 minutes) and sends the browser to nanoterra.party with your client id and the state.
 2. Nanoterra checks that the player is signed in, an adult, and agreed to play your game. It makes a one-time code (60 seconds, used
    once) **for that state** and sends the browser back to `/nanoterra/callback?code=...&state=...`.
 3. The callback accepts the link **only when the state in it is the state in this browser's cookie**. A link that someone else made has a
@@ -157,33 +157,33 @@ only gives it your game's own session, its table of Nanoterra players and the sw
    state from the cookie. It then shows a screen: **Sign in as <name>? Continue / Not me**. Only a press of **Continue** makes your game's own session
    for that address. (The screen is a second defence: it also stops a player who presses Continue by mistake from landing in a
    stranger's account without seeing the name.)
-5. **The press.** When nano133.com's answer says `arrival: "press"` (the player pressed Play for this game in this browser a moment ago),
+5. **The press.** When nanoterra.party's answer says `arrival: "press"` (the player pressed Play for this game in this browser a moment ago),
    there is no screen: with no session here, or a session for the same address, the player goes straight into the game. With a session
-   for another account the screen asks **Switch to <name>? Switch / Stay**. Any other answer gets the old screen. nano133.com sends the field
+   for another account the screen asks **Switch to <name>? Switch / Stay**. Any other answer gets the old screen. Nanoterra sends the field
    only to a game whose start route passed its press probe (the "callback" line of Check my game says "the press field is on").
 
 The package holds these rules for every game that uses it, and `test/connectConformance.test.ts` runs its conformance suite on this game's
 Worker: never write your own state, cookie, token call or screen. It is strict where an older copy was not: **Continue and Not me work only
 from your game's own page** (a press with no Origin passes only with `Sec-Fetch-Site: same-origin`), **a name with a control or direction
-character is refused**, and the answer from nano133.com is read up to 32 KB.
+character is refused**, and the answer from nanoterra.party is read up to 32 KB.
 
 The secret never goes to a page. (The one-time code is in the address of the callback request, so your Worker's request log may hold it.
 It is already used by then: it works once.)
 
 To switch it on:
 
-1. In Nanoterra's launch page (nano133.com/build/nanoterra/launch, step 6, after your game is sent), press **Make my secret**. It
+1. In Nanoterra's launch page ([nanoterra.party/launch](https://nanoterra.party/launch), step 6, after your game is sent), press **Make my secret**. It
    shows the client id and the secret **once**. Save them now: Nanoterra keeps only a one-way code.
 2. Put the client id in `NANOTERRA_CLIENT_ID` (`wrangler.jsonc`: a value set only in the dashboard is replaced by the file's `none` at the next deploy). Add the secret with
    `npx wrangler secret put NANOTERRA_SECRET` (never in a file you commit). Paste it exactly as Launch showed it (`ns_` and 43 letters,
    digits, `-` or `_`): any other text (a placeholder, a cut-off copy) makes the four `/nanoterra/` pages say "Nanoterra sign-in is set up
    wrong", and nobody signs in. With no secret at all they say "not set up". Both pages offer Play as a guest.
 3. Keep `"signin": "exchange"` in `game.config.json`. Deploy. Nanoterra's check then tries your callback with a bad code (it must be refused) and
-   reads your start route (it must set a cookie and redirect to nano133.com's authorize address with your client id and a state).
+   reads your start route (it must set a cookie and redirect to nanoterra.party's authorize address with your client id and a state).
 
 **On your computer** (`npm run dev`), leave `NANOTERRA_SECRET` out of `.dev.vars`: sign-in from Nanoterra then says "not set up" and the
 rest of the game works. Nanoterra sends its players to your live game's address, never to your computer, so the real sign-in is tried on the
-deployed game. `npm test` checks the whole flow with a stand-in for nano133.com.
+deployed game. `npm test` checks the whole flow with a stand-in for nanoterra.party.
 
 What a player signed in from Nanoterra gets here: a session for the address Nanoterra named. It can show the player's name,
 own looks and order looks like any signed-in player. It **never opens `/admin`**: only a wallet signature does (or a passkey that the wallet linked).
@@ -206,7 +206,7 @@ every payment goes to a wallet that you hold the key for. Like the sign-in word,
 
 **The character.** One switch, in one file (and now in `/admin`, as above): `game.config.json` says `"character": "nanoterra"` (the default) or `"own"`. Nothing else reads it
 (the listing file `nano-game.json` does not carry it). With `"nanoterra"` the player is the Nanoterra island character, drawn by the package
-[`@nano133/nanoterra`](https://www.npmjs.com/package/@nano133/nanoterra) (path `/character`: the same code that nano133.com's island draws with). A player who
+[`@nano133/nanoterra`](https://www.npmjs.com/package/@nano133/nanoterra) (path `/character`: the same code that Nanoterra draws with). A player who
 signed in from Nanoterra plays as the character they picked there: the base (a person, a round one, a bear, a bee, a robot or a pineapple), the face, the hair, the
 clothes, the size and the colours, which come with the sign-in as the player's *record* (two whole numbers on closed lists, kept in your own database, and
 checked again with the lists before the game draws them). A player whose Nanoterra sent no record plays in their five colours on the person body; anyone
@@ -235,13 +235,13 @@ a press saves at once, kept in the `meta` table as `setting:friends`):
 
 | Choice | What the player gets |
 |---|---|
-| **Nanoterra** (the default) | their Nanoterra friends, in a small nano133.com window in the game. Their friends see "Playing <your game>" and where they are. The friends stay on nano133.com: your game gets none of them. |
+| **Nanoterra** (the default) | their Nanoterra friends, in a small nanoterra.party window in the game. Their friends see "Playing <your game>" and where they are. The friends stay on nanoterra.party: your game gets none of them. |
 | **The game's own** | a friends list of your own players, kept in your own database (the tables `friend_edges`, `friend_presence` and `friend_prefs`, migration `0007_friends.sql`). Players add each other by Nanoterra name, or by address. Nanoterra friends do not show. |
 | **Off** | no key. |
 
 **Nanoterra's window needs your game's id on Nanoterra.** Nanoterra gives it when it lists your game (the launch page, step 6). Put it in
 `game.config.json` as `"nanoterraId"` (for example `"nanoterraId": "my-game"`; the template has `null`). Until it is there, the game draws no
-Friends key in this mode and `/admin` shows a line that says so. nano133.com shows the window only on a listed game's own address, so on your
+Friends key in this mode and `/admin` shows a line that says so. Nanoterra shows the window only on a listed game's own address, so on your
 computer (`npm run dev`) the window stays empty: that is expected.
 
 The parts: the key and the panel are the package's (`mountFriends` from `@nano133/nanoterra/friends/panel`, in `src/client/main.ts`); the game's own
@@ -389,6 +389,14 @@ Move the kit with `npm install @nano133/nanoterra@<version>`, then run `npm run 
   live `NANOTERRA_SECRET` first: the kit refuses a secret that is not the one Launch showed (`ns_` and 43 characters) with "set up wrong".
   A test secret is `connectTestSecret()` from `@nano133/nanoterra/connect/conformance`. A "Sign in as <name>?" screen that is open at the
   deploy fails once ("That sign-in has run out"): the player presses Play again.
+- **0.18.0 (the try-on stage):** no change. The kit's CHANGELOG has the two lines that turn it on.
+- **0.19.0 (maintenance):** the store contract's `snapshot()` leaves out three more setting rows. Take every row from the kit, so that the next
+  one needs no change: `import { SETTING_KEYS } from "@nano133/nanoterra/admin"`, and `NOT IN (...)` of `Object.values(SETTING_KEYS)` and
+  `'salt'`. The Maintenance card in `/admin` is optional (the kit's README, "Maintenance"); this starter does not turn it on.
+- **0.20.0 (Nanoterra's own site):** Nanoterra moved from nano133.com to [nanoterra.party](https://nanoterra.party). Change `NANOTERRA_ORIGIN` in
+  `src/shared/security.ts` to `"https://nanoterra.party"` (without it the friends window stays empty) and the two addresses in
+  `test/nanoterra.test.ts`, then deploy. Your client id, your secret and your players' addresses stay the same. **An older kit stops signing
+  players in from Nanoterra** when nano133.com stops answering for it: they then play as guests.
 
 ## Files you will change
 

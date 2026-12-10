@@ -24,7 +24,10 @@ export interface Env {
   NANOTERRA_SECRET?: string;
   /** Optional: this game's repository on GitHub as "owner/name", so the Shelf screen in /admin can link to looks.json. A setting, not a secret. */
   GITHUB_REPO?: string;
-  /** Tests only: a stand-in for https://nano133.com on this computer (localhost, 127.0.0.1 or [::1]; anything else is "not set up"). */
+  /**
+   * Leave it out: the sign-in goes to https://nanoterra.party. A test names a stand-in on this computer (localhost, 127.0.0.1 or [::1]); the way back
+   * to Nanoterra's site before 2026-12 is "https://nano133.com" (the sign-in only). Anything else is "not set up".
+   */
   NANOTERRA_ORIGIN?: string;
 }
 

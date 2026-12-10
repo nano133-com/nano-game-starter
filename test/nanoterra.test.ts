@@ -22,7 +22,7 @@ let close: () => Promise<void>;
 const player = testAccount();
 const owner = testAccount();
 const CODE = "A".repeat(43);
-// A test secret of nano133.com's shape, new at each run: the package refuses a made-up one (a placeholder answers "set up wrong").
+// A test secret of Nanoterra's shape, new at each run: the package refuses a made-up one (a placeholder answers "set up wrong").
 const SECRET = connectTestSecret();
 const LOOK = { skin: "#f2c29b", hair: "#3a2a1e", shirt: "#2a9df4", pants: "#1e2a4a", shoes: "#ffffff" };
 
@@ -111,7 +111,7 @@ describe("Sign in from Nanoterra", () => {
     expect(cookies[1]).toBe("nanoterra-state=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax");
     // One POST to Nanoterra's token endpoint, JSON, with the client id, the secret and the code; no redirect followed.
     expect(calls).toHaveLength(1);
-    expect(calls[0]!.url).toBe("https://nano133.com/api/nanoterra/token");
+    expect(calls[0]!.url).toBe("https://nanoterra.party/api/nanoterra/token");
     expect(calls[0]!.init.method).toBe("POST");
     expect(calls[0]!.init.redirect).toBe("manual");
     expect(JSON.parse(String(calls[0]!.init.body))).toEqual({ client_id: "ng_00000000000000000001", client_secret: SECRET, code: CODE, state: STATE });
@@ -303,7 +303,7 @@ describe("Sign in from Nanoterra", () => {
     expect(readPlayer(answerOf({ character: { v: 1, look: LOOK, items: ["ok.id", 5, "BAD ID", "x".repeat(60), "a.b-c"] } }))!.items).toEqual(["ok.id", "a.b-c"]);
     expect(readPlayer(null)).toBeNull();
     expect(readPlayer([])).toBeNull();
-    // The stand-in is the FETCHER (the fourth argument): with it in the state's place, the real fetch called nano133.com.
+    // The stand-in is the FETCHER (the fourth argument): with it in the state's place, the real fetch called Nanoterra.
     let tried = 0;
     const slow = (async () => { tried++; throw new DOMException("timeout", "TimeoutError"); }) as unknown as typeof fetch;
     expect(await exchangeCode(setupOf(env.NANOTERRA_CLIENT_ID, env.NANOTERRA_SECRET)!, CODE, STATE, slow)).toBeNull();
@@ -369,7 +369,7 @@ describe("Sign in from Nanoterra", () => {
       const state = stateOf(res);
       expect(state).toMatch(/^[A-Za-z0-9_-]{32}$/); // 24 random bytes in base64url
       const to = new URL(res.headers.get("Location")!);
-      expect(`${to.origin}${to.pathname}`).toBe("https://nano133.com/api/nanoterra/authorize");
+      expect(`${to.origin}${to.pathname}`).toBe("https://nanoterra.party/api/nanoterra/authorize");
       expect(to.searchParams.get("client_id")).toBe("ng_00000000000000000001");
       expect(to.searchParams.get("state")).toBe(state);
       expect([...to.searchParams.keys()].sort()).toEqual(["client_id", "state"]);
@@ -411,7 +411,7 @@ describe("Sign in from Nanoterra", () => {
       if (cookie !== null) headers.set("Cookie", cookie);
       return callback(env, new Request(`${origin}/nanoterra/callback?code=${CODE}&state=${state}`, { headers }), ip, Date.now(), fetcher);
     };
-    // The __Host- cookie's attributes, the state's shape and nano133.com's press probe on the live game: the package's suite, S2 to S4
+    // The __Host- cookie's attributes, the state's shape and Nanoterra's press probe on the live game: the package's suite, S2 to S4
     // (test/connectConformance.test.ts).
 
     it("reads only the __Host- name: a plain nanoterra-state cookie (planted by a sibling subdomain) trades nothing, on https and on http to the real host", async () => {
@@ -432,7 +432,7 @@ describe("Sign in from Nanoterra", () => {
 
   });
 
-  // ---- The press: `arrival: "press"` (nano133.com's launch.md, "The arrival field") ------------------------------------------------------
+  // ---- The press: `arrival: "press"` (Nanoterra's launch.md, "The arrival field") ------------------------------------------------------
   describe("the press", () => {
     const pressed = (over: Record<string, unknown> = {}) => answerOf({ arrival: "press", ...over });
     /** The callback with this browser's state cookie and, when given, its session cookie (`session=...`). */
@@ -456,7 +456,7 @@ describe("Sign in from Nanoterra", () => {
       expect(pressOf({})).toBe(false);
     });
 
-    it("no field (an older nano133.com, a start that was not a press): the old screen, byte for byte", async () => {
+    it("no field (an older Nanoterra, a start that was not a press): the old screen, byte for byte", async () => {
       const res = await arrive("198.51.100.30", nanoterra(200, answerOf()));
       expect(res.status).toBe(200);
       const html = await res.text();

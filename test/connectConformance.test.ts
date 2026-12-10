@@ -1,7 +1,7 @@
-// The package's conformance suite for Sign in from Nanoterra (@nano133/nanoterra/connect/conformance: 25 rules of nano133.com's protocol and of its
+// The package's conformance suite for Sign in from Nanoterra (@nano133/nanoterra/connect/conformance: 25 rules of Nanoterra's protocol and of its
 // Launch check), run on THIS game's Worker as it is mounted: every request goes through src/worker/index.ts's fetch, as in production, and the
 // session is read with the game's own player sign-in. So a route mounted wrong, a Continue or a press that makes no session (or the admin cookie in
-// its place), or a reader of the wrong cookie fails a case here. nano133.com's token route is the suite's stand-in (the global fetch, only during a
+// its place), or a reader of the wrong cookie fails a case here. Nanoterra's token route is the suite's stand-in (the global fetch, only during a
 // request): no request leaves this computer.
 
 import { connectConformance, connectTestSecret, type ConnectHarness } from "@nano133/nanoterra/connect/conformance";
@@ -12,7 +12,7 @@ import { playerSignin } from "../src/worker/player";
 import { makeDb, testAccount } from "./helpers";
 
 const CLIENT_ID = "ng_00000000000000000002";
-// A test secret of nano133.com's shape, new at each run: never the game's real secret.
+// A test secret of Nanoterra's shape, new at each run: never the game's real secret.
 const SECRET = connectTestSecret();
 let env: Env;
 let close: () => Promise<void>;

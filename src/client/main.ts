@@ -62,7 +62,7 @@ $("best").textContent = game.best ? `Best: ${game.best}` : "";
 const pausedCard = $("paused");
 
 // ---- the friends list ----
-// The admin's friends setting (GET /api/config): Nanoterra's friends in nano133's window, the game's own players (/api/friends), or none.
+// The admin's friends setting (GET /api/config): Nanoterra's friends in nanoterra.party's window, the game's own players (/api/friends), or none.
 // The key is mounted once, at the start, and stays: in the "nanoterra" mode its window holds the player's live connection (never hide it with
 // display: none, never remove it). `where` is plain text that the player's friends see.
 let friends: MountedFriends | null = null;

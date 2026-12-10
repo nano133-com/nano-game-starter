@@ -126,7 +126,7 @@ never leave a white screen or a loader that does not end. Six rules:
   change of the repository, pushed to GitHub. **The "Game" card is not the Shelf:** its two switches, the friends list, the emotes and free play (`POST /api/admin/game`) write only the five
   settings `setting:character`, `setting:signin`, `setting:friends`, `setting:emotes` and `setting:freePlay`, behind the same admin guard; the route takes nothing else, and the package's store contract (run in
   `test/adminConformance.test.ts`) proves that saving changes no other `meta` row, order or owned look. Keep it that way: never add a looks, price, order or address field to it.
-  A kit version that adds a setting row (0.14.0: `setting:freePlay`) needs that row in the test's `snapshot()` list `NOT IN (...)`, or the contract fails: README, "Moving to a new kit version".
+  The test's `snapshot()` leaves out every setting row of the kit (`SETTING_KEYS` of `@nano133/nanoterra/admin`, thirteen since 0.19.0), so a kit version that adds one needs no change here.
 - `GITHUB_REPO` (a setting, `owner/name`) only makes the Shelf link to `looks.json`. It is not a secret and it gives the game no GitHub access.
 
 ## The friends list
@@ -140,7 +140,7 @@ never leave a white screen or a loader that does not end. Six rules:
 - `/api/friends` answers only in the `"own"` mode (404 in the others). Its player is the PLAYER session (`signin.session()`, cookie `session`), **never the admin cookie**. The
   package's handler checks the origin (a POST from the game's own page) and the limit (30 calls a minute for each player). `test/friends.test.ts` runs the package's
   `friendsStoreConformance` on the real D1 tables, and pins the refusals.
-- The window's frame comes from `https://nano133.com` (`frame-src` in `src/shared/security.ts`). Do not add another origin for it.
+- The window's frame comes from `https://nanoterra.party` (`frame-src` in `src/shared/security.ts`). Do not add another origin for it.
 - There is no "Delete my data" yet. A page that adds one calls `friendsStore(env).forget(address)` too (and the shop's and the sign-in's, see below).
 
 ## The options menu

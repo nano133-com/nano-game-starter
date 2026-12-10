@@ -5,6 +5,7 @@
 
 import { adminConformance, adminSigninConformance, adminStoreConformance, type ConformanceHost, type SigninHost, type StoreHarness, type Who } from "@nano133/nanoterra/admin/conformance";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { SETTING_KEYS } from "@nano133/nanoterra/admin";
 import { adminHandler, gameStore } from "../src/worker/admin";
 import { EXAMPLE_ADDRESS, type Env } from "../src/worker/env";
 import worker from "../src/worker/index";
@@ -271,7 +272,7 @@ describe("the package's store contract, run against this game's D1 store and its
       },
       async snapshot() {
         const q = async (sql: string) => JSON.stringify((await db.prepare(sql).all()).results);
-        return [await q("SELECT * FROM orders ORDER BY id"), await q("SELECT * FROM owned ORDER BY player, look_id"), await q("SELECT * FROM meta WHERE key NOT IN ('setting:character', 'setting:signin', 'setting:friends', 'setting:emotes', 'setting:freePlay', 'setting:adultsOnly', 'setting:sellLives', 'setting:refundDays', 'setting:refundWords', 'setting:lawsConfirmedAt', 'salt') ORDER BY key")].join("|");
+        return [await q("SELECT * FROM orders ORDER BY id"), await q("SELECT * FROM owned ORDER BY player, look_id"), await q(`SELECT * FROM meta WHERE key NOT IN (${[...Object.values(SETTING_KEYS), "salt"].map((k) => `'${k}'`).join(", ")}) ORDER BY key`)].join("|");
       },
     };
   };
