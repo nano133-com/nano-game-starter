@@ -190,7 +190,7 @@ Both come from the package `@nano133/nanoterra` (since 0.9.0). The game does not
   admin store, `createD1Store(env.DB, { plays: true })`), the admin handler `plays` and `unmatched`, `mountAdmin` `plays`, and the page `mountShop` with
   `plays` and `onCredit` and two `shop.playKey`s. `startPaidRound` (`src/client/main.ts`) makes a NEW round id, posts `/api/plays/use`, and starts the
   round only after `{ used: true }`; a paid round never pauses. The tables are `migrations/0010_plays.sql` (the kit's `shop/d1-plays.sql`). A paid round
-  buys one turn and nothing else: never a prize, a ticket, money, anything random or a better chance to win. Never change the Legal card's defaults, never
+  buys one turn and nothing else: never a prize, a ticket, money, anything random or a better chance to win. Never change the defaults of Paid rounds (Settings), never
   press the owner's confirmation, never turn test mode off, and never add a key or a send for money back (the admin lists it; the owner sends it by hand).
   A pretend payment exists only in tests (`test/paid-round.test.ts`).
 - **The player's sign-in** (`@nano133/nanoterra/player-signin`): a passkey, or Berry Wallet, NanChat or Nautilus, on `/api/signin/*` and `/api/signout`, with
