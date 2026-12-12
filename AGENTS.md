@@ -13,7 +13,7 @@ creator's address. The Worker holds **no key**: it only reads the Nano ledger to
 | Path | What |
 |---|---|
 | `game.config.json` | Name, one line, creator name, listing pictures, round length, the defaults of the two switches (`"character"`, `"signin"`), and `"nanoterraId"` (the game's listing id on Nanoterra, or `null`; checked in `src/shared/config.ts`). Safe to change. |
-| `src/worker/admin.ts`, `src/client/admin.ts` | The admin (`/admin`) **is the package** `@nano133/nanoterra` (paths `/admin`, `/admin/d1`, `/admin/panel`, `/admin/style.css`): the guard, the routes, the D1 store, the panel with the "Game" card (two switches, the friends list's choice and "Allow Nanoterra emotes", kept in the `meta` table as `setting:character`, `setting:signin`, `setting:friends` and `setting:emotes`), the Shelf, the orders. The admin's wallet sign-in **is the package's too** (`@nano133/nanoterra/admin-signin`, `/admin-signin/d1`, `/admin-signin/panel`, `/admin-signin/style.css`; see "The admin's sign-in" below). These two files only give the package what is this game's own: the owner, the status, the looks, the limits and the person check. See "Rules for looks" (the Shelf never writes) and the admin guard below. |
+| `src/worker/admin.ts`, `src/client/admin.ts` | The admin (`/admin`) **is the package** `@nano133/nanoterra` (paths `/admin`, `/admin/d1`, `/admin/panel`, `/admin/style.css`): the guard, the routes, the D1 store, the panel (Home, Looks, Sales, Players and Settings) with Game switches in Settings (two switches, the friends list's choice and "Nanoterra emotes", kept in the `meta` table as `setting:character`, `setting:signin`, `setting:friends` and `setting:emotes`), the Looks tab, the sales. The admin's wallet sign-in **is the package's too** (`@nano133/nanoterra/admin-signin`, `/admin-signin/d1`, `/admin-signin/panel`; the panel's `/admin/style.css` styles it; see "The admin's sign-in" below). These two files only give the package what is this game's own: the owner, the status, the looks, the limits and the person check. See "Rules for looks" (the Looks tab never writes) and the admin guard below. |
 | `looks.json` | The looks: `id`, `name`, `priceUsd`, and `change` (`body` colour, optional `hat` and `hatColor`), and optional `slots` (a model in `head`, `hand` or `back`). Safe to change, with the rules below. |
 | `public/looks/` | The looks' models (`.glb`). Each passes `test/lookModels.test.ts`. |
 | `src/client/game/` | The game: `world.ts` (the level), `character.ts` (what a character does, and the penguin), `nanoterraCharacter.ts` (the Nanoterra character), `hat.ts`, `gems.ts`, `controls.ts` (keys and thumbs; they let go when the page is left: `releaseWhenLost` from `@nano133/nanoterra/input`), `game.ts` (rules, speed, camera). `main.ts` pauses a free round when the player leaves the page (`pauseWhenLeft`, same path) and keeps it paused until Resume; a round that costs money must not stop its clock. Safe to change. |
@@ -121,17 +121,17 @@ never leave a white screen or a loader that does not end. Six rules:
   cent). The server reads them from `looks.json`; the browser never decides a price.
 - The rules of the file are in the package `@nano133/nanoterra`, path `/looks` (`checkLooks`, `lookProblems`, `removalProblems`, `looksJson`). Use them; do not
   copy them. (The old check refused $0.07, $0.29 and $1.10: `priceStepOk` and `wholeCents` compare a price with its own decimal text.)
-- **The Shelf (`/admin`) never writes.** It edits a draft in the creator's browser and gives text to copy. Do not add a server call that
+- **The Looks tab (`/admin`) never writes.** It edits a draft in the creator's browser and gives text to copy. Do not add a server call that
   changes `looks.json`, the database's looks or prices: an editor would give the server a new way to change data. A change of looks is a
-  change of the repository, pushed to GitHub. **The "Game" card is not the Shelf:** its two switches, the friends list, the emotes and free play (`POST /api/admin/game`) write only the five
+  change of the repository, pushed to GitHub. **Game switches (Settings) are not the Looks tab:** their two switches, the friends list, the emotes and free play (`POST /api/admin/game`) write only the five
   settings `setting:character`, `setting:signin`, `setting:friends`, `setting:emotes` and `setting:freePlay`, behind the same admin guard; the route takes nothing else, and the package's store contract (run in
   `test/adminConformance.test.ts`) proves that saving changes no other `meta` row, order or owned look. Keep it that way: never add a looks, price, order or address field to it.
   The test's `snapshot()` leaves out every setting row of the kit (`SETTING_KEYS` of `@nano133/nanoterra/admin`, thirteen since 0.19.0), so a kit version that adds one needs no change here.
-- `GITHUB_REPO` (a setting, `owner/name`) only makes the Shelf link to `looks.json`. It is not a secret and it gives the game no GitHub access.
+- `GITHUB_REPO` (a setting, `owner/name`) only gives the Looks tab's Draft bar its link to `looks.json` ("Open on GitHub"). It is not a secret and it gives the game no GitHub access.
 
 ## The friends list
 
-- The admin's **Game** card has a third choice, the friends list: `"nanoterra"` (the default), `"own"` or `"off"` (`setting:friends` in `meta`). The Worker reads
+- The admin's **Game switches** (Settings) have a third choice, the friends list: `"nanoterra"` (the default), `"own"` or `"off"` (`setting:friends` in `meta`). The Worker reads
   it in ONE place, `settingsOf` in `src/worker/admin.ts`, and gives it in `GET /api/config` as `friends`, with `nanoterraId` from `game.config.json`. Do not read it
   anywhere else.
 - `src/client/main.ts` mounts the key once, after `/api/config` (`mountFriends`, `@nano133/nanoterra/friends/panel`, and its `style.css`), in `#friends` in the HUD's
@@ -168,7 +168,7 @@ never leave a white screen or a loader that does not end. Six rules:
   move or a jump ends a whole-body one (Dance, Sit).
 - **The clips load only when the wheel first opens** (`loadEmotes`, a chunk of its own, `clips-<hash>.js`, and the pictures `icons-<hash>.webp`). Never import the
   clips yourself: they must stay out of the first load.
-- **The admin's switch:** the Game card's "Allow Nanoterra emotes" (`emotes`, `"on"` by default, or `"off"`) is read in ONE place, `settingsOf`, and given in
+- **The admin's switch:** "Nanoterra emotes" in Game switches (`emotes`, `"on"` by default, or `"off"`) is read in ONE place, `settingsOf`, and given in
   `GET /api/config` as `emotes`. Off: no key and no wheel (a game with its own emotes keeps those on the wheel; see below).
 - **A game's own emotes:** give the wheel the list, Nanoterra's ids and your own: `mountEmotes(el, { ..., emotes: ["wave", "dance", { id: "flip", label: "Flip",
   icon: "/art/flip.png" }], onPlay: (id) => (id === "flip" ? myFlip() : game.emote(id)) })`. An emote is display only: never a score, a rule or a price.
@@ -181,7 +181,7 @@ Both come from the package `@nano133/nanoterra` (since 0.9.0). The game does not
 
 - **The shop** (`@nano133/nanoterra/shop`): the order routes (`POST /api/orders`, `GET /api/orders/{id}`, `POST /api/orders/{id}/check`), the unique clean
   amount of each order, the match on the ledger, the price, the nodes and the payment scan. `src/worker/player.ts` makes it with `createShop(env, { catalogue:
-  looks.json, player })` from `/shop/worker`; the cron (`*/10`, `scheduled` in `src/worker/index.ts`) and the admin's "Check payments now" call `shop.scan()`.
+  looks.json, player })` from `/shop/worker`; the cron (`*/10`, `scheduled` in `src/worker/index.ts`) and the admin's "Check payments" (Sales) call `shop.scan()`.
   The page mounts `mountShop` (`/shop/panel`, with `key: false`: the game's own Looks keys call `shop.open()`) and its stylesheet. Its pay sheet
   (kit 0.16.0): Buy first shows the look and its price (the offer step), and a paid sheet stays on its success until "Keep playing". The tables are the game's own
   (`orders`, `owned`, `meta`, `hits`, from `migrations/0001_init.sql`): the package reads and writes them as they are.
@@ -207,7 +207,7 @@ Both come from the package `@nano133/nanoterra` (since 0.9.0). The game does not
 - **No passkey on `*.workers.dev`.** A passkey belongs to one domain for good, and a game on the preview address moves to its own domain later. So on
   `*.workers.dev` the sign-in sheet offers the wallet apps only (the package's default; do not pass `passkey: true`), `/admin` offers no owner passkey, and `/admin` says "Passkeys turn on when your
   game has its own domain." (`mountAdmin(..., { playerPasskeys: true })` in `src/client/admin.ts`). Set the domain before the first passkey player.
-- **What the game keeps:** `looks.json` (the shop's catalogue, the page's list and the admin's Shelf: the same file), `wrangler.jsonc` and the secrets (the shop
+- **What the game keeps:** `looks.json` (the shop's catalogue, the page's list and the admin's Looks tab: the same file), `wrangler.jsonc` and the secrets (the shop
   reads `RECEIVE_ADDRESS`, `TEST_MODE`, `NODE_API_KEY`, `NANO_NODES`, `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET` itself), the frozen scheme, the account
   sheet and the Content Security Policy (`src/shared/security.ts` merges the shop's `SHOP_CSP` into the game's own list with `mergeCsp`).
 - **"Delete my data"** (the starter has none): a page that adds one calls `playerSignin(env).forget(address)`, `shopOf(env).store.forget(address, Date.now())`
@@ -235,8 +235,8 @@ It comes from the package too (`@nano133/nanoterra/admin-signin`, since 0.11.0):
   owner's login made by a linked passkey.
 - **NanChat stays off** (the package's default, `nanchat: false`): its text cannot name the admin. Do not turn it on.
 - The page (`src/client/admin.ts`) gives `mountAdmin` the package's `adminSignIn({ personCheck, passkeys, scheme, name })` and `adminSignOut()`
-  (`/admin-signin/panel`), the card `cards: [ownerPasskeys({ scheme, name })]` (Settings, "Owner passkeys"), and imports its stylesheet
-  (`/admin-signin/style.css`, the player sheet's). `scheme` and `name` are the player sheet's own (`SCHEME`, `CONFIG.name`): never another scheme.
+  (`/admin-signin/panel`), the card `cards: [ownerPasskeys({ scheme, name })]` (Settings, the "Passkeys" fold), and `header: { name: CONFIG.name }` (the panel's
+  header). The panel's sheet (`/admin/style.css`) styles the sign-in: the page does not import `/admin-signin/style.css` (the player sheet's). `scheme` and `name` are the player sheet's own (`SCHEME`, `CONFIG.name`): never another scheme.
   **No owner passkey on `*.workers.dev`**: the page checks `previewHost(location.hostname)` and then passes no `passkeys` and no card (the admin
   sign-in's panel does not check the host itself). The passkey code and the purse load with `import()` from the game's own bundle only when a passkey
   is used, so the Content Security Policy (`script-src 'self'`) needs no change.
@@ -257,7 +257,7 @@ the risk first, then change it only with tests in `test/` that show the new rule
 4. **Test mode** (the package's shop: its answer and its pay sheet; `RECEIVE_ADDRESS` and `TEST_MODE` in `wrangler.jsonc`): without a real address, or with
    `TEST_MODE` on, a pay screen shows **TEST MODE: DO NOT PAY**, no QR code, no address and no wallet
    link. A payment to an address nobody holds the key for is lost for good.
-5. **The admin guard** (the package's `adminAccess`, used by the handler that `src/worker/admin.ts` makes; every `/api/admin/*` route is behind it, the "Game" card's too): only the
+5. **The admin guard** (the package's `adminAccess`, used by the handler that `src/worker/admin.ts` makes; every `/api/admin/*` route is behind it, Game switches' too): only the
    creator's own `RECEIVE_ADDRESS`, signed in with Nano (or with a passkey that this wallet linked) within the last day, can read or change anything under `/api/admin`. **Do not copy the guard back into this repository and do not
    loosen it.** The part that is this game's own (the owner and the admin session) is in `src/worker/admin.ts`; `test/adminConformance.test.ts` runs the package's conformance suite
    against it, so a wrong cookie, a missing owner or a route outside the guard fails a test. **The admin login is its own cookie** (`admin`, made only by a wallet
@@ -304,7 +304,7 @@ the risk first, then change it only with tests in `test/` that show the new rule
 - A late payment (after the 15-minute order) is recorded as **paid late**; the look is not given.
   The creator sends it back by hand. The game cannot: it has no key.
 - Payments are found by the player's page (every 5 seconds, 2 minutes per check), by `/admin`
-  ("Check payments now"), and by a cron every 10 minutes.
+  ("Check payments" in Sales), and by a cron every 10 minutes.
 - Prices: the median of CoinGecko, Kraken and KuCoin (no keys). CoinGecko's terms ask for "Powered by
   CoinGecko" on the pay screen: keep it.
 - Workers Free allows 10 ms of CPU per request. One signature check takes about 0.4 ms (Berry Wallet,

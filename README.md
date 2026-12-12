@@ -69,19 +69,19 @@ With only a `workers.dev` address you have no domain in your account, so a Cloud
 your AI assistant to make the Worker answer 403 to that crawler's name instead. To undo the rule, delete it on the
 same page.
 
-## The Shelf: see and change your looks
+## The Looks tab: see and change your looks
 
-Open `/admin` and press the **Cosmetics** tab (the Shelf). It shows each look with a small picture (your own character in the look, with its hat and its model,
-drawn once when the Shelf opens: `src/client/ui/lookPreview.ts`), its price (and its step on the
+Open `/admin` and press the **Looks** tab. It shows each look as a tile with a small picture (your own character in the look, with its hat and its model,
+drawn once when the Looks tab opens: `src/client/ui/lookPreview.ts`), its price (and its step on the
 [price ladder](https://nano133.com/build/cosmetics), from 1¢ to $1), and what it has sold in your own database. Press
-**Edit the shelf** to change a name, a price, a colour or a hat, add a look, or copy one. The page checks every change with
+a tile to open its sheet: change a name, a price, a colour or a hat, or press **Duplicate** to copy it. **Add a look** adds one. The page checks every change with
 the rules of the looks ladder in [`@nano133/nanoterra`](https://www.npmjs.com/package/@nano133/nanoterra) (path `/looks`): at least one free look, prices with at most 4 decimals (no minimum: $0.005 is half a cent), and **a
 look that a player owns stays in the file** (it cannot be removed here).
 
-**The Shelf changes nothing in your game.** It works on a draft in your browser and sends nothing to the server, nothing to Nanoterra and
-nothing to GitHub. When you like the draft, press **Copy looks.json** and put the text in `looks.json` in your repository, or press
+**The Looks tab changes nothing in your game.** It works on a draft in your browser and sends nothing to the server, nothing to Nanoterra and
+nothing to GitHub. The Draft bar says what changed. When you like the draft, press **Copy looks.json** and put the text in `looks.json` in your repository, or press
 **Copy for my AI** and give it to your AI assistant. Push to GitHub: your game builds again and the new looks go live. If you set
-`GITHUB_REPO` (for example `your-name/your-game`) in `wrangler.jsonc`, the Shelf also links to `looks.json` on GitHub. The Shelf is part of
+`GITHUB_REPO` (for example `your-name/your-game`) in `wrangler.jsonc`, the Draft bar also has **Open on GitHub** for `looks.json`. The Looks tab is part of
 the admin panel, which comes from the package [`@nano133/nanoterra`](https://www.npmjs.com/package/@nano133/nanoterra) (path `/admin/panel`): the same `/admin` that any Three.js game can mount.
 The admin's wallet sign-in comes from the same package (path `/admin-signin`). This game only gives the two what is its own: the owner address, the looks, the
 limits and the person check (`src/client/admin.ts`, `src/worker/admin.ts`).
@@ -109,7 +109,7 @@ model takes a Critter's tail and a Bee's wings off under it.
 
 ## Signing in to /admin
 
-Your wallet opens `/admin` (and, after that, any passkey you link to it: see "Owner passkeys" below), and **what the wallet signs says so**, so that a link sent to you by a stranger does not look like any sign-in:
+Your wallet opens `/admin` (and, after that, any passkey you link to it: see "Passkeys" below), and **what the wallet signs says so**, so that a link sent to you by a stranger does not look like any sign-in:
 Berry Wallet signs the page it signs in to (`URI: https://your-game/admin`: the path names the admin, and there is no query because Berry refuses one) and Nautilus signs a label
 (`ADMIN of your-game sign-in ABCD-EFGH from US`, with a line that says when it started and "If you did not start this, do not sign"). **If you are asked to sign in to the admin and you did
 not start it yourself, do not sign.** An admin sign-in request lives 2 minutes and works once. NanChat is not offered for the admin (it cannot name the admin in what it signs).
@@ -119,7 +119,7 @@ The admin's sign-in is the package's ([`@nano133/nanoterra/admin-signin`](https:
 `session`, so a player's login never opens `/admin`, and the creator can be signed in to the game and to `/admin` as two different people at once. It uses the game's own tables
 (`signin_requests` and `sessions`, the rows with `scope = 'admin'`, and `admin_logins`): no table of its own.
 
-The **Sign-ins** card of `/admin` lists the last 10 admin sign-ins (the time, the rough country and a short browser name such as "Chrome on macOS"), and **Sign out everywhere** ends every
+The **Sign-ins** part of **Settings** in `/admin` lists the last 10 admin sign-ins (the time, the rough country and a short browser name such as "Chrome on macOS"), and **Sign out everywhere** ends every
 admin login in every browser, this one too (two presses). **What is kept, and for how long:** for each admin sign-in the game keeps the time, the country that Cloudflare's country header
 gave (two letters, or none) and a short browser name made from fixed lists. It keeps **no address, no IP address and no browser text**. A row is deleted after 30 days (when the next
 sign-in is written, and by the clean-up that runs every 10 minutes). The table is `admin_logins`, made by `migrations/0005_admin_logins.sql`, which also adds a `scope` column to `sessions`
@@ -127,13 +127,13 @@ sign-in is written, and by the clean-up that runs every 10 minutes). The table i
 the owner signed a moment ago, or signs a moment later, makes no login), and the sign-in that collects a request writes the delivery and the session in ONE database batch, so a "Sign out
 everywhere" can never run between them.
 
-**Owner passkeys.** After a wallet sign-in, open **Settings** in `/admin` and use the **Owner passkeys** card: **Add a passkey** links a passkey (Face ID,
-Touch ID or the device PIN) to your address, at most 10. From then on the sign-in of `/admin` has a **Passkey** tile, and that passkey opens `/admin`
+**Passkeys.** After a wallet sign-in, open **Settings** in `/admin` and open the **Passkeys** fold: **Add a passkey** links a passkey (Face ID,
+Touch ID or the device PIN) to your address, at most 10. From then on the sign-in of `/admin` has **Use my passkey**, and that passkey opens `/admin`
 without the wallet. **A passkey is only a key to `/admin`: your money stays in your wallet.** Only a wallet sign-in can add or remove a passkey; a
 passkey's sign-in sees the list and cannot change it. **Remove** ends that passkey's access at its next request, and so does a new `RECEIVE_ADDRESS`
 (a link belongs to the address that made it). A passkey you also use to play may be linked too: its player sign-in still opens nothing here.
 The passkeys come from the game's passkey scheme (`src/shared/scheme.ts`, the players' one) and belong to one domain for good, so **on your
-`*.workers.dev` address there is no Passkey tile and no Owner passkeys card**: they turn on with your game's own domain. The links are kept in two
+`*.workers.dev` address there is no "Use my passkey" and no Passkeys fold**: they turn on with your game's own domain. The links are kept in two
 tables of `migrations/0009_admin_passkeys.sql` (`admin_passkeys`: the owner, the passkey's address and when; `admin_once`: each passkey signature,
 so that it counts once). `npm run deploy` applies it; on an older copy of the game run `npx wrangler d1 migrations apply DB --remote` once.
 
@@ -188,19 +188,18 @@ deployed game. `npm test` checks the whole flow with a stand-in for nanoterra.pa
 What a player signed in from Nanoterra gets here: a session for the address Nanoterra named. It can show the player's name,
 own looks and order looks like any signed-in player. It **never opens `/admin`**: only a wallet signature does (or a passkey that the wallet linked).
 
-**Two switches in `/admin` (the "Game" card).** Open `/admin` and look at **Game**. It has two switches (and the friends list's choice, see "The friends list", "Allow Nanoterra emotes", see "Options and emotes", and "Free play", below): **Players use their Nanoterra
-character** and **Players can sign in with Nanoterra**. A press saves at once: you push nothing and deploy nothing. They start from the words in
+**Two switches in `/admin` (Game switches).** Open `/admin`, **Settings**, and look at **Game switches**. It has two switches (and the friends list's choice, see "The friends list", "Nanoterra emotes", see "Options and emotes", and "Free play", below): **Nanoterra
+character** (players use their Nanoterra character) and **Nanoterra sign-in** (players can sign in with Nanoterra). A press saves at once: you push nothing and deploy nothing. They start from the words in
 `game.config.json` (`"character"` and `"signin"`), and a press in `/admin` wins; the Worker reads the choice at run time and keeps it in your own database
-(rows of the `meta` table: `setting:character`, `setting:signin`, `setting:friends` for the friends list, `setting:emotes` for the emotes and `setting:freePlay` for free play). The card changes only these settings, never a look, a price or an order.
+(rows of the `meta` table: `setting:character`, `setting:signin`, `setting:friends` for the friends list, `setting:emotes` for the emotes and `setting:freePlay` for free play). The switches change only these settings, never a look, a price or an order.
 **The character switch needs the sign-in switch:** a player brings a Nanoterra character only by signing in from Nanoterra. **With sign-in Off, every player plays as the island's first
-character**, a player who signed in from Nanoterra before included: Off means Off (the page ignores the session's character while the switch is Off, `src/client/ui/player.ts`). The card says this
-under the character switch.
+character**, a player who signed in from Nanoterra before included: Off means Off (the page ignores the session's character while the switch is Off, `src/client/ui/player.ts`). The character switch's "?" says this.
 Turning sign-in off changes the `signin` word of your listing file (`/nano-game.json`, kept for 60 seconds) and makes the game refuse sign-in from
 Nanoterra (`/nanoterra/start`, the callback and Continue) at once, so a link made before signs nobody in. **For a game that is listed, Nanoterra's review
-decides what Nanoterra shows:** the sign-in word is part of your listing file, and a change to a listed game's file waits for that review. The card cannot
-see the review, so it says so and links to Nanoterra's launch page (step 6).
+decides what Nanoterra shows:** the sign-in word is part of your listing file, and a change to a listed game's file waits for that review. The panel cannot
+see the review, so the sign-in switch's "?" says so (the review: Nanoterra's launch page, step 6).
 
-**Free play** (the Game card's fifth switch, kit 0.14.0) is On by default, and the listing file says `"freePlay": true`. Off makes it `false`: it says that a
+**Free play** (a switch of Game switches, kit 0.14.0) is On by default, and the listing file says `"freePlay": true`. Off makes it `false`: it says that a
 player must pay in the game to play, and Nanoterra's listing then says "Paid". The switch only says so: your game itself must ask for the payment, and
 every payment goes to a wallet that you hold the key for. Like the sign-in word, the change waits for Nanoterra's review of a listed game.
 
@@ -230,7 +229,7 @@ cannot delete them for the player.
 
 ## The friends list
 
-The game has a **Friends** key in the top bar, next to Looks. The **Game** card of `/admin` chooses which list it opens ("Friends list";
+The game has a **Friends** key in the top bar, next to Looks. **Game switches** in `/admin` (**Settings**) chooses which list it opens ("Friends list";
 a press saves at once, kept in the `meta` table as `setting:friends`):
 
 | Choice | What the player gets |
@@ -262,8 +261,8 @@ hides the gem arrows"); `AGENTS.md` says how. The panel is the package's (`@nano
 
 **Emotes.** With the Nanoterra character, an **Emotes** key (above Jump on a phone) opens Nano Island's wheel: Wave, Cheer, Clap, Dance,
 Bow, Shrug, Laugh, Point, Sit, Facepalm and Spin, eight at a time (Edit changes which). Tap one, or hold the key and slide onto one; B
-opens it on a keyboard. The dances load only when the wheel first opens, so the game's first load stays small. In `/admin`, the Game
-card's **Allow Nanoterra emotes** turns them off (no key then). Your own animations can go on the same wheel (`AGENTS.md`, "Emotes").
+opens it on a keyboard. The dances load only when the wheel first opens, so the game's first load stays small. In `/admin`, **Nanoterra emotes**
+of Game switches turns them off (no key then). Your own animations can go on the same wheel (`AGENTS.md`, "Emotes").
 
 ## What it costs
 
@@ -342,13 +341,14 @@ player buys makes the game easier to win. Some places have laws about paid games
 2. Keep `TEST_MODE` on. The page now shows "Play for 5¢" beside **Play** and **Play again**. A press buys one round; a round paid in
    another tab shows "1 round ready", and a press starts it. The round uses its credit only when it starts (`/api/plays/use`, a new round
    id each time). A paid round never pauses. The key sells the first play in the file.
-3. Open `/admin`, **Settings**, the **Legal** card: "Paid rounds for 18 and up only" (on: the player says "I am 18 or older" once), "Sell
-   an extra life or a continue" (off), the refund rule (14 days) and your one confirmation, "You are responsible for the laws where you
+3. Open `/admin`, **Settings**, **Paid rounds**: "18+ only" (on: the player says "I am 18 or older" once), "Sell
+   lives and continues" (off), the refund rule (14 days) and your one confirmation, "You are responsible for the laws where you
    sell". Outside test mode no paid round is sold until you confirm.
 4. Turn test mode off only after your lawyer says yes.
 
-- **Money back is by hand.** `/admin` lists what to send back from your wallet: a late payment, a round not used in time, a round of a play
-  you took out of `plays.json`, and "Unmatched payments" (a payment to your address that no order recorded). The game has no key to send it.
+- **Money back is by hand.** The **Sales** tab of `/admin` lists what to send back from your wallet: **Send back** has a late payment, a round not
+  used in time and a round of a play you took out of `plays.json`, and "Payment with no sale" has a payment to your address that no order
+  recorded. The game has no key to send it: send it from your wallet, then press **I sent it** (the payment moves to "Sent back", with Undo).
 - **A price under about 5¢ can be busy.** An order nobody pays holds its amount 75 minutes, and at 1¢ (at $1 a XNO) a price has only 11
   amounts.
 - `migrations/0010_plays.sql` adds the tables (`credits`, `play_adults`) and three columns of `orders`. The starter keeps it with no play
@@ -397,6 +397,13 @@ Move the kit with `npm install @nano133/nanoterra@<version>`, then run `npm run 
   `src/shared/security.ts` to `"https://nanoterra.party"` (without it the friends window stays empty) and the two addresses in
   `test/nanoterra.test.ts`, then deploy. Your client id, your secret and your players' addresses stay the same. **An older kit stops signing
   players in from Nanoterra** when nano133.com stops answering for it: they then play as guests.
+- **0.21.0 (the admin in Nanoterra's look):** `/admin` has a header and five tabs (Home, Looks, Sales, Players, Settings) and ten themes
+  (Settings > Theme). Three changes: pass `header: { name: CONFIG.name }` to `mountAdmin` (`src/client/admin.ts`: the panel draws the game's name
+  and "Back to the game"), take `<header class="admin-head">` out of `admin.html`, and take the `.admin` box, the `.admin-head` rules and the page's
+  colours out of `src/client/admin.css` (keep only the rules that let the page scroll). The admin page no longer needs
+  `@nano133/nanoterra/admin-signin/style.css`: the panel's sheet styles the sign-in. Sales has "I sent it" for a payment you sent back (the new route
+  `POST /api/admin/sendback`); no migration, a mark is a row of `meta`. The panel reads the codes of your warning lines (`adminStatus` in
+  `src/worker/admin.ts`): the late payments and the rounds to send back show in Sales, not as notes, so keep the lines as they are.
 
 ## Files you will change
 

@@ -1,10 +1,10 @@
-/* The admin PAGE (admin.html). The panel's own styles are in the package: @nano133/nanoterra/admin/style.css (every rule under .n133-admin).
-   The admin page scrolls like a normal page (the game page does not). */
+/* The admin PAGE (admin.html). The panel is the page: its own sheet (@nano133/nanoterra/admin/style.css, every rule under .n133-admin) paints the
+   theme's ground, fills the window's height, centres its frame (1,120 px at most) and pads for a phone's notch. The game's header is the panel's
+   (mountAdmin's `header`, src/client/admin.ts). This file only lets the admin page scroll like a normal page (the game page does not). */
 
 html:has(.admin-page),
 body.admin-page {
   height: auto;
-  background: #f3f7fb;
   /* The page, not the body, scrolls. A body that is a scroll container with overscroll-behavior: none (the game page's rule, style.css)
      takes the wheel in Chrome and does not pass it on: the admin page did not scroll with a mouse. */
   overscroll-behavior: auto;
@@ -16,41 +16,4 @@ html:has(.admin-page) {
 
 body.admin-page {
   overflow: visible;
-}
-
-.admin {
-  /* The panel lays out by its own width: 1,120 px gives the Shelf four cards a row on a desktop. */
-  width: min(1120px, 100%);
-  margin: 0 auto;
-  padding: max(16px, env(safe-area-inset-top)) 16px 40px;
-}
-
-.admin-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  margin-bottom: 12px;
-}
-
-.admin-head h1 {
-  margin: 0;
-  font-size: clamp(22px, 5vw, 30px);
-}
-
-/* The panel's theme key (Device, Light or Dark) sets data-n133-theme on <html> while the panel is mounted: the page around it follows. */
-html[data-n133-theme="dark"]:has(.admin-page) {
-  --ink: #e7edf5;
-  --ink-soft: #a9b5c5;
-  --paper: #171f2b;
-  --line: #303c4e;
-  --gem-dark: #3fd8b6;
-  --sea: #62bcec;
-  color-scheme: dark;
-}
-
-html[data-n133-theme="dark"]:has(.admin-page),
-html[data-n133-theme="dark"] body.admin-page {
-  background: #0f151e;
 }
