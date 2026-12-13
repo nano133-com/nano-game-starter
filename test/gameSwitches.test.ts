@@ -235,7 +235,7 @@ describe("the Worker reads the switches at run time", () => {
     const b = await adminIn(owner.address);
     await b.call(live(), "/api/admin/game", { method: "POST", body: { character: "own" } });
     const file = await (await fetchAs(live(), "/nano-game.json")).json();
-    expect(Object.keys(file).sort()).toEqual(["ages", "art", "creator", "freePlay", "line", "multiplayer", "name", "nanoGame", "paidRounds", "play", "regions", "signin"]);
+    expect(Object.keys(file).sort()).toEqual(["admin", "ages", "art", "creator", "freePlay", "line", "multiplayer", "name", "nanoGame", "paidRounds", "play", "regions", "signin"]);
   });
 
   it("with sign-in off, the start, the callback and Continue answer 'off' and a link made before signs nobody in; 'Not me' still works", async () => {

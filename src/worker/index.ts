@@ -45,6 +45,8 @@ export function listing(env: Env, req: Request, settings: Pick<GameSettings, "si
     // Paid rounds (plays.json, kit 0.15.0): true while the game sells a round, a level, a life or a continue. Nanoterra's listing reads it.
     paidRounds: paidRoundsOn(sold),
     // The character is NOT here: its switch is the "Game" card of /admin (or "character" in game.config.json, "nanoterra" or "own"), and only the game's own code reads it.
+    // Where this game's admin page is, on its own site: Nanoterra's Launch my game opens it from the owner's Admin key (kit 0.21.3). No listing shows it.
+    admin: "/admin",
   };
 }
 
