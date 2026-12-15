@@ -408,6 +408,9 @@ Move the kit with `npm install @nano133/nanoterra@<version>`, then run `npm run 
   (`@nano133/nanoterra/input`), and takes its own `visibilitychange` handler for the sound away. Follow `src/client/sound.ts` (the list) and
   `src/client/main.ts`, "leaving the page" (the call, `quiet.hold()` at the Paused card and `quiet.letGo()` at Resume). A game with no sound
   changes nothing.
+- **0.24.0 (where a passkey lives):** install `@nano133/signin@^0.5.2` with it. No code change. The sign-in sheet's Passkey step says "Keep the
+  passkey in your phone, browser or password manager." A new passkey with no copy (a security key, one that stays on one PC) cannot skip "Keep a
+  spare key": it is lost with its device, and the player's looks with it. A game that gives the sheet its own `words` may add `spareAlone`.
 
 ## Files you will change
 
