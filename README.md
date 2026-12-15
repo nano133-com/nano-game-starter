@@ -404,6 +404,10 @@ Move the kit with `npm install @nano133/nanoterra@<version>`, then run `npm run 
   `@nano133/nanoterra/admin-signin/style.css`: the panel's sheet styles the sign-in. Sales has "I sent it" for a payment you sent back (the new route
   `POST /api/admin/sendback`); no migration, a mark is a row of `meta`. The panel reads the codes of your warning lines (`adminStatus` in
   `src/worker/admin.ts`): the late payments and the rounds to send back show in Sales, not as notes, so keep the lines as they are.
+- **0.23.0 (a hidden tab is silent):** a game with sound gives its audio context and its audio elements to `quietWhenHidden`
+  (`@nano133/nanoterra/input`), and takes its own `visibilitychange` handler for the sound away. Follow `src/client/sound.ts` (the list) and
+  `src/client/main.ts`, "leaving the page" (the call, `quiet.hold()` at the Paused card and `quiet.letGo()` at Resume). A game with no sound
+  changes nothing.
 
 ## Files you will change
 
@@ -415,6 +419,7 @@ Move the kit with `npm install @nano133/nanoterra@<version>`, then run `npm run 
 | `public/looks/` | The looks' own 3D models (`.glb`), named in a look's `slots` |
 | `src/client/game/` | The 3D game: the island (`world.ts`), the character, the gems, the rules (`game.ts`) |
 | `src/client/options.ts` | The player's settings (the Options key) |
+| `src/client/sound.ts` | The list of your game's sounds (empty in the starter): what is in it stops in a hidden tab |
 | `src/shared/scheme.ts` | Your domain in the passkey scheme: ONCE, before your first player (see "The shop and the sign-in") |
 | `public/art/` | The listing pictures (`wide.jpg` 1600×900, `tall.jpg` 900×1600) |
 

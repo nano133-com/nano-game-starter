@@ -17,6 +17,7 @@ creator's address. The Worker holds **no key**: it only reads the Nano ledger to
 | `looks.json` | The looks: `id`, `name`, `priceUsd`, and `change` (`body` colour, optional `hat` and `hatColor`), and optional `slots` (a model in `head`, `hand` or `back`). Safe to change, with the rules below. |
 | `public/looks/` | The looks' models (`.glb`). Each passes `test/lookModels.test.ts`. |
 | `src/client/game/` | The game: `world.ts` (the level), `character.ts` (what a character does, and the penguin), `nanoterraCharacter.ts` (the Nanoterra character), `hat.ts`, `gems.ts`, `controls.ts` (keys and thumbs; they let go when the page is left: `releaseWhenLost` from `@nano133/nanoterra/input`), `game.ts` (rules, speed, camera). `main.ts` pauses a free round when the player leaves the page (`pauseWhenLeft`, same path) and keeps it paused until Resume; a round that costs money must not stop its clock. Safe to change. |
+| `src/client/sound.ts` | The game's sounds: one list, empty in the starter. `main.ts` hands it to `quietWhenHidden` (same path), so a hidden tab is silent and the sound waits behind the Paused card. A game that adds sound puts its audio context and each audio element that plays in the list. Never add a `visibilitychange` handler for a sound. |
 | `src/client/options.ts` | The player's settings (`@nano133/nanoterra/options`): one store, kept in this browser (`n133-options:gem-island`), with the Options key and panel mounted in `main.ts`. See "The options menu" below. |
 | `src/client/ui/`, `src/client/style.css` | The account sheet and the look of the page. The Looks sheet, the pay sheet, the player's sign-in sheet and the admin's sign-in **are the package's** (see "The shop and the player's sign-in" and "The admin's sign-in"); `style.css` only gives them the game's colours. Change with care (see "Never change"). |
 | `public/` | Static files: `art/wide.jpg`, `art/tall.jpg`, `favicon.svg`, `nanoterra.css` (the game's colours for the Sign in from Nanoterra screens: see "Safe changes"), and `boot.js` (what the start card says when the game's files do not come: see "Slow networks"). |
@@ -93,7 +94,8 @@ never leave a white screen or a loader that does not end. Six rules:
    not load. Check your connection." and the game goes on. A loader of your own needs the same: a time limit and a Try again.
 3. **Load later what is used later** (`import()` or `fetch` at the moment of use): a look's model (`worn.ts`), the emotes, a level
    the player has not reached. **Sounds load after the first tap, never before Play** (a browser plays no sound before a tap
-   anyway). The starter has no sound; a game that adds music starts its download from the Play key's press.
+   anyway). The starter has no sound; a game that adds music starts its download from the Play key's press, and puts what plays it in the
+   list of `src/client/sound.ts` (a hidden tab is silent).
 4. **Small models.** After you add or change a `.glb` in `public/`, run `npm run compress:models`, then `npm test`. Cloudflare
    does not compress `.glb` files, so their size on disk is what the phone downloads. The script stores normals and colours in
    fewer bytes (KHR_mesh_quantization; three.js reads it with no decoder) and keeps positions and names as they are, so the kit's

@@ -7,7 +7,7 @@ import { CONFIG } from "../shared/config";
 import { FREE_LOOK, isOutfit, LOOKS, outfitById, type Outfit } from "../shared/looks";
 import plays from "../../plays.json";
 import { SCHEME } from "../shared/scheme";
-import { pauseWhenLeft } from "@nano133/nanoterra/input";
+import { pauseWhenLeft, quietWhenHidden } from "@nano133/nanoterra/input";
 import { mountFriends, type MountedFriends } from "@nano133/nanoterra/friends/panel";
 import "@nano133/nanoterra/friends/style.css";
 import { mountOptions, optionSection } from "@nano133/nanoterra/options";
@@ -22,6 +22,7 @@ import { mountPlayerSignin } from "@nano133/nanoterra/player-signin/panel";
 import "@nano133/nanoterra/player-signin/style.css";
 import { Game } from "./game/game";
 import { GAME_KEY, options } from "./options";
+import { sounds } from "./sound";
 import { get, post, type Config, type Me } from "./ui/api";
 import { h, shortAddress } from "./ui/dom";
 import { nanoterraPlayerOf } from "./ui/player";
@@ -162,6 +163,10 @@ sheet.onOpenChange = () => {
 };
 
 // ---- leaving the page ----
+// A hidden tab is silent, in a free round, a paid round and on every screen: the package stops the game's sounds (sound.ts) when the tab is
+// hidden and starts them again when the player comes back. It moves no clock. A browser stops a hidden tab's frames, not its sound.
+const quiet = quietWhenHidden(() => sounds);
+
 // Another tab, another window or another app (a phone) takes the page away: the round stops, the character stands
 // still, and the round stays stopped until the player taps Resume. The controls let go by themselves (controls.ts).
 // This is for a FREE round. If you make a round cost money, keep the controls' release but do not stop its clock:
@@ -173,12 +178,15 @@ function pauseForLeave() {
   game.paused = true;
   game.controls.enabled = false;
   game.controls.release();
+  // (behind the Paused card the sound waits for Resume, also when the tab comes back)
+  quiet.hold();
   pausedCard.hidden = false;
   $("resume").focus();
 }
 
 function resume() {
   pausedCard.hidden = true;
+  quiet.letGo();
   holdGame();
 }
 
