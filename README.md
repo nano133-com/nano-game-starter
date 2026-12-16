@@ -424,6 +424,8 @@ Move the kit with `npm install @nano133/nanoterra@<version>`, then run `npm run 
   the `nanoterra` line of `adminSigninOf` (`src/worker/admin.ts`), `nanoterraAdmin` in `/api/config` and the admin's sign-in asked before
   `nanoterraConnect` (`src/worker/index.ts`), and `signIn` and `cards` with no `previewHost` (`src/client/admin.ts`). No migration. A game that wants
   neither changes nothing. It brings 0.26.0 too: a touch screen can show the wallet's QR code, and Back then the same wallet does not wait for ever.
+- **0.28.0 (Nanoterra's Admin key signs you in):** nothing to change. With "Continue with Nanoterra" on (0.27.0 above), the Admin key beside your game
+  on Nanoterra opens `/admin` with you signed in.
 
 ## Files you will change
 
