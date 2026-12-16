@@ -109,6 +109,8 @@ export async function handleApi(req: Request, env: Env, now = Date.now()): Promi
       // friends list the game shows ("nanoterra", "own" or "off"), and whether the emote wheel holds Nanoterra's emotes ("on" or "off").
       character: settings.character,
       nanoterraSignin: signinOn(settings.signin),
+      // Whether /admin offers "Continue with Nanoterra": the game has its client id and secret, and takes sign-ins from Nanoterra.
+      nanoterraAdmin: adminSigninOf(env, now).nanoterra && signinOn(settings.signin),
       friends: settings.friends,
       emotes: settings.emotes,
       // The game's id on Nanoterra (game.config.json), or null: the Nanoterra friends window needs it.
@@ -164,7 +166,8 @@ export default {
       }
       // Sign in from Nanoterra: the package's four routes (src/worker/nanoterra.ts), with their own policy on every page. The switch of /admin is theirs too.
       if (path.startsWith("/nanoterra/")) {
-        const answer = await nanoterraConnect(env).handle(req);
+        // The ADMIN's "Continue with Nanoterra" first: it comes back to the same callback, and takes only a sign-in that /admin started in this browser.
+        const answer = (await adminSigninOf(env).handle(req)) ?? (await nanoterraConnect(env).handle(req));
         if (answer) return secure(answer, false);
       }
       if (path.startsWith("/api/")) return secure(await handleApi(req, env), true);

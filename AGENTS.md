@@ -206,8 +206,8 @@ Both come from the package `@nano133/nanoterra` (since 0.9.0). The game does not
   The template has `your-game.example`. **The creator sets their game's domain in the three texts ONCE, before the first player**, runs `npm test`, and writes
   the two new vectors that `test/scheme.test.ts` prints into that test. After the first player, never change a character of it, and never change the vectors
   to make the test pass: every passkey player would lose their looks. A new scheme is a new `versionByte` with new texts, never an edit.
-- **No passkey on `*.workers.dev`.** A passkey belongs to one domain for good, and a game on the preview address moves to its own domain later. So on
-  `*.workers.dev` the sign-in sheet offers the wallet apps only (the package's default; do not pass `passkey: true`), `/admin` offers no owner passkey, and `/admin` says "Passkeys turn on when your
+- **No player's passkey on `*.workers.dev`.** A passkey belongs to one domain for good, and a game on the preview address moves to its own domain later. So on
+  `*.workers.dev` the sign-in sheet offers the wallet apps only (the package's default; do not pass `passkey: true`), and `/admin` says "Your players' passkeys turn on when your
   game has its own domain." (`mountAdmin(..., { playerPasskeys: true })` in `src/client/admin.ts`). Set the domain before the first passkey player.
 - **What the game keeps:** `looks.json` (the shop's catalogue, the page's list and the admin's Looks tab: the same file), `wrangler.jsonc` and the secrets (the shop
   reads `RECEIVE_ADDRESS`, `TEST_MODE`, `NODE_API_KEY`, `NANO_NODES`, `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET` itself), the frozen scheme, the account
@@ -235,12 +235,16 @@ It comes from the package too (`@nano133/nanoterra/admin-signin`, since 0.11.0):
   guard's only change is the package's: a `via: "passkey"` session opens `/admin` only with `linkedTo` equal to the owner. Do not loosen it.
   `test/adminPasskeys.test.ts` pins all of this on the real Worker, and `test/adminConformance.test.ts` runs the conformance suite once more with the
   owner's login made by a linked passkey.
+- **"Continue with Nanoterra"** (`nanoterra: { clientId, secret, site }` in `adminSigninOf`, kit 0.27.0) trusts Nanoterra with `/admin`, never with money.
+  It is on while the game has its client id and secret; take the line away if the creator does not want it. Nanoterra answers only for the game's creator
+  there and only about `RECEIVE_ADDRESS`; the login is `via: "nanoterra-admin"`, a word only the package writes. A PLAYER's sign-in from Nanoterra
+  (`via: "nanoterra"`) never opens `/admin`. Both come back to `/nanoterra/callback`, so `src/worker/index.ts` asks `adminSigninOf(env).handle(req)`
+  BEFORE `nanoterraConnect`. `test/adminNanoterra.test.ts` pins both on the mounted Worker.
 - **NanChat stays off** (the package's default, `nanchat: false`): its text cannot name the admin. Do not turn it on.
-- The page (`src/client/admin.ts`) gives `mountAdmin` the package's `adminSignIn({ personCheck, passkeys, scheme, name })` and `adminSignOut()`
+- The page (`src/client/admin.ts`) gives `mountAdmin` the package's `adminSignIn({ personCheck, passkeys, scheme, name, nanoterra })` and `adminSignOut()`
   (`/admin-signin/panel`), the card `cards: [ownerPasskeys({ scheme, name })]` (Settings, the "Passkeys" fold), and `header: { name: CONFIG.name }` (the panel's
   header). The panel's sheet (`/admin/style.css`) styles the sign-in: the page does not import `/admin-signin/style.css` (the player sheet's). `scheme` and `name` are the player sheet's own (`SCHEME`, `CONFIG.name`): never another scheme.
-  **No owner passkey on `*.workers.dev`**: the page checks `previewHost(location.hostname)` and then passes no `passkeys` and no card (the admin
-  sign-in's panel does not check the host itself). The passkey code and the purse load with `import()` from the game's own bundle only when a passkey
+  The owner's passkey is offered on `*.workers.dev` too: it works on that address only, and the card says so. The passkey code and the purse load with `import()` from the game's own bundle only when a passkey
   is used, so the Content Security Policy (`script-src 'self'`) needs no change.
 
 ## Never change (without the creator's clear yes, and new tests)
@@ -291,7 +295,7 @@ the risk first, then change it only with tests in `test/` that show the new rule
      Launch showed (`ns_` and 43 characters): the package answers "set up wrong" (500) for any other text, and "not set up" (503) for none.
      Never put a placeholder there, and never turn on the package's `localDevSecret` in this game. A test uses `connectTestSecret()`.
    - **`signIn`**: the player's session for the address that Nanoterra proved, made by the package's player sign-in with the word `"nanoterra"`.
-     That session NEVER opens `/admin` (only a wallet signature does, or a passkey that the wallet linked): never make an admin login there.
+     That session NEVER opens `/admin` (the admin's own sign-in does): never make an admin login there.
    - **`session`** (the session in this browser, so a press can skip the screen), **`keep`** (the `nanoterra_players` row, the only place
      that saves the owned items) and **`enabled`** (the switch of `/admin`).
    - **Where the player goes after**: the package's default, `/` on this site. A different one is a fixed path in the code, never from a request.

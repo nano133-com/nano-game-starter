@@ -10,7 +10,6 @@ import "@nano133/nanoterra/admin/style.css";
 import "./admin.css";
 import { mountAdmin, previewPicture } from "@nano133/nanoterra/admin/panel";
 import { adminSignIn, adminSignOut, ownerPasskeys } from "@nano133/nanoterra/admin-signin/panel";
-import { previewHost } from "@nano133/nanoterra/player-signin/panel";
 import { CONFIG } from "../shared/config";
 import { LOOKS } from "../shared/looks";
 import plays from "../../plays.json";
@@ -24,9 +23,8 @@ const configOf = () => (config ??= get<Config>("/api/config").catch((): Config =
 
 // The owner's passkeys (a passkey is only a key to /admin: the money stays in the wallet). They come from the game's FROZEN scheme and name, the same
 // that the player sheet takes (src/client/main.ts), so a passkey the owner also plays with can be linked too: its PLAYER signature still opens nothing
-// here. A passkey belongs to one domain for good, so on a preview address (*.workers.dev) there is no "Use my passkey" and no "Passkeys" fold, as
-// the player sheet offers no passkey there: they turn on with the game's own domain. (The admin sign-in's panel does not check the host itself.)
-const passkeys = !previewHost(location.hostname);
+// here. A passkey belongs to one address for good. On a preview address (*.workers.dev) the "Passkeys" fold says so: the owner adds a new one when the
+// game has its own domain. (The player sheet offers no passkey there: a player's looks would be lost with the move, and an owner only adds a new key.)
 const passkey = { scheme: SCHEME, name: CONFIG.name };
 
 mountAdmin(document.getElementById("admin-panel")!, {
@@ -43,12 +41,13 @@ mountAdmin(document.getElementById("admin-panel")!, {
   loginsNote: "This game keeps each sign-in for 30 days: only the time, the rough country and a short browser name. No address, no IP address and no browser text.",
   // The wallet sign-in of the ADMIN (its own cookie, `admin`): Berry Wallet or Nautilus; only a wallet signature that was started from /admin, or a
   // passkey that the owner's wallet linked ("Use my passkey"), makes an admin login. NanChat is not offered: its text cannot name the admin.
-  signIn: adminSignIn({ personCheck: async (box) => personCheck((await configOf()).turnstileSiteKey, box), ...(passkeys ? { passkeys: true, ...passkey } : {}) }),
+  // "Continue with Nanoterra" shows when the Worker says it works here (`nanoterraAdmin`): the game's creator on Nanoterra opens /admin with it.
+  signIn: adminSignIn({ personCheck: async (box) => personCheck((await configOf()).turnstileSiteKey, box), passkeys: true, ...passkey, nanoterra: configOf().then((c) => !!c.nanoterraAdmin) }),
   // Settings > Set once, the "Passkeys" fold: the list, Add a passkey and Remove (both only after a WALLET sign-in).
-  cards: passkeys ? [ownerPasskeys(passkey)] : [],
+  cards: [ownerPasskeys(passkey)],
   // Only the admin login: the game's login (another person, perhaps) stays.
   signOut: adminSignOut(),
-  // The game offers its players a passkey (the package's player sign-in): on a *.workers.dev address Home's "Notes from your game" and the Passkeys
-  // fold say that passkeys turn on when the game has its own domain (a passkey belongs to one domain for good).
+  // The game offers its players a passkey (the package's player sign-in): on a *.workers.dev address Home's "Notes from your game" says that
+  // the players' passkeys turn on when the game has its own domain.
   playerPasskeys: true,
 });

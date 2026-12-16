@@ -132,10 +132,16 @@ Touch ID or the device PIN) to your address, at most 10. From then on the sign-i
 without the wallet. **A passkey is only a key to `/admin`: your money stays in your wallet.** Only a wallet sign-in can add or remove a passkey; a
 passkey's sign-in sees the list and cannot change it. **Remove** ends that passkey's access at its next request, and so does a new `RECEIVE_ADDRESS`
 (a link belongs to the address that made it). A passkey you also use to play may be linked too: its player sign-in still opens nothing here.
-The passkeys come from the game's passkey scheme (`src/shared/scheme.ts`, the players' one) and belong to one domain for good, so **on your
-`*.workers.dev` address there is no "Use my passkey" and no Passkeys fold**: they turn on with your game's own domain. The links are kept in two
+The passkeys come from the game's passkey scheme (`src/shared/scheme.ts`, the players' one) and belong to one address for good. You can add one on
+your `*.workers.dev` address too: it works on that address only, so **add a new one when your game has its own domain**. The links are kept in two
 tables of `migrations/0009_admin_passkeys.sql` (`admin_passkeys`: the owner, the passkey's address and when; `admin_once`: each passkey signature,
 so that it counts once). `npm run deploy` applies it; on an older copy of the game run `npx wrangler d1 migrations apply DB --remote` once.
+
+**Continue with Nanoterra.** When your game has its client id and secret from Nanoterra (see "Sign in from Nanoterra"), the sign-in of `/admin` has
+this key too. It opens `/admin` for the person who is signed in at [nanoterra.party](https://nanoterra.party) as this game's creator, when your
+`RECEIVE_ADDRESS` is that account's address or a wallet linked to it. It is for a creator whose Nanoterra account is a passkey: no wallet app is
+needed. **It means that your game trusts Nanoterra with `/admin`** (its settings, prices and sales list), **never with your money**. If you do not
+want that, take the `nanoterra` line out of `adminSigninOf` in `src/worker/admin.ts`. Such a sign-in lasts one day and cannot add or remove a passkey.
 
 ## Sign in from Nanoterra
 
@@ -186,7 +192,7 @@ rest of the game works. Nanoterra sends its players to your live game's address,
 deployed game. `npm test` checks the whole flow with a stand-in for nanoterra.party.
 
 What a player signed in from Nanoterra gets here: a session for the address Nanoterra named. It can show the player's name,
-own looks and order looks like any signed-in player. It **never opens `/admin`**: only a wallet signature does (or a passkey that the wallet linked).
+own looks and order looks like any signed-in player. It **never opens `/admin`**: your own ways do ("Signing in to /admin").
 
 **Two switches in `/admin` (Game switches).** Open `/admin`, **Settings**, and look at **Game switches**. It has two switches (and the friends list's choice, see "The friends list", "Nanoterra emotes", see "Options and emotes", and "Free play", below): **Nanoterra
 character** (players use their Nanoterra character) and **Nanoterra sign-in** (players can sign in with Nanoterra). A press saves at once: you push nothing and deploy nothing. They start from the words in
@@ -290,8 +296,8 @@ Nanoterra games use, kept up to date there. Your game does not hold a copy. `src
 **The passkey.** A player can sign in with a passkey (Face ID, Touch ID or the device PIN): no app to install. The passkey makes the player's Nano
 address in the browser, and the looks they buy belong to that address. Two rules keep those looks safe:
 
-- **A passkey belongs to one domain for good.** On your `*.workers.dev` address the sign-in offers the wallet apps only, `/admin` offers no owner
-  passkey, and `/admin` says "Passkeys turn on when your game has its own domain." Give your game its own domain before your first player; the passkey turns on there.
+- **A passkey belongs to one domain for good.** On your `*.workers.dev` address the sign-in offers the wallet apps only, and
+  `/admin` says "Your players' passkeys turn on when your game has its own domain." Give your game its own domain before your first player; the passkey turns on there.
 - **Set your domain in `src/shared/scheme.ts` once, before your first player, and never change it after.** Its three texts say `your-game.example`
   now: replace that with your domain (for example `mygame.com`), run `npm test`, and write the two new values that `test/scheme.test.ts` prints into
   that test. After your first player, a change of one character gives every passkey player another address, and they lose their looks. Your AI
@@ -414,6 +420,10 @@ Move the kit with `npm install @nano133/nanoterra@<version>`, then run `npm run 
 - **0.24.1 (no bar at the left):** no code change. The sign-in sheet's fault line and "This passkey has no copy." (`.n133s-fault`), and the guard
   line of "Sign in as <name>?" (`.nt-guard`), are tiles with a thin edge all round, not tiles with a bar at the left. A game whose own stylesheet
   dresses one of the two looks at it once.
+- **0.27.0 (two more ways into your admin page):** "Continue with Nanoterra" and the owner's passkey on a `*.workers.dev` address. Follow the starter:
+  the `nanoterra` line of `adminSigninOf` (`src/worker/admin.ts`), `nanoterraAdmin` in `/api/config` and the admin's sign-in asked before
+  `nanoterraConnect` (`src/worker/index.ts`), and `signIn` and `cards` with no `previewHost` (`src/client/admin.ts`). No migration. A game that wants
+  neither changes nothing. It brings 0.26.0 too: a touch screen can show the wallet's QR code, and Back then the same wallet does not wait for ever.
 
 ## Files you will change
 

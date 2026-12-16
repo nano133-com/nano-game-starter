@@ -32,6 +32,11 @@ export { ADMIN_SESSION_MS };
  * need a live WALLET admin login of RECEIVE_ADDRESS, and a linked passkey's own signature of "ADMIN of <host>: sign in as ..." makes an admin login
  * (`via: "passkey"`) at `/passkey`. `session()` reads the link on every request with the CURRENT owner: a removed link or a new RECEIVE_ADDRESS ends
  * that login at the next request. A player's passkey signature (it names the host alone) never opens /admin. A passkey cannot move money.
+ *
+ * "Continue with Nanoterra" (`nanoterra`, kit 0.27.0) is on when the game has its client id and secret: Nanoterra says that the person in this browser is
+ * this game's creator there and that RECEIVE_ADDRESS is theirs, and that makes an admin login of one day (`via: "nanoterra-admin"`). It trusts Nanoterra
+ * with /admin, never with money: an owner who does not want that takes the line away (README, "Your admin page"). A PLAYER's sign-in from Nanoterra never
+ * opens /admin. It answers /nanoterra/callback too, so index.ts asks it before the player's connect.
  */
 export function adminSigninOf(env: Env, now = Date.now()): AdminSignin {
   return createAdminSignin({
@@ -41,6 +46,7 @@ export function adminSigninOf(env: Env, now = Date.now()): AdminSignin {
     visitor: (req) => visitorKey(env.DB, req),
     personCheck: (token, req) => turnstileCheck(env, token, req.headers.get("CF-Connecting-IP")),
     passkeys: true,
+    nanoterra: { clientId: env.NANOTERRA_CLIENT_ID, secret: env.NANOTERRA_SECRET, site: env.NANOTERRA_ORIGIN },
     now: () => now,
     onError: (e) => console.error("admin sign-in failed", e instanceof Error ? e.message : String(e)),
   });
@@ -90,7 +96,7 @@ export function adminHandler(env: Env, now: number, ip: string): AdminHandler {
     store: gameStore(env),
     defaults: gameDefaults,
     owner: receiveAddress(env),
-    // Only the ADMIN login (its own cookie, made by a wallet signature started from /admin, or by a passkey the owner's wallet linked): a login made for
+    // Only the ADMIN login (its own cookie, made by a wallet signature started from /admin, a passkey the owner's wallet linked, or "Continue with Nanoterra"): a login made for
     // the game, even the owner's own, is not one.
     session: (req, at) => adminSigninOf(env, now).session(req, at),
     status: async (_at, s) => adminStatus(env, s, (await settingsOf(env)).friends),
