@@ -3,6 +3,9 @@
 //   a drag on the right half turns the camera. Both at once work: each finger is tracked by its own id.
 //   The Jump button sits at the bottom right. "Move stick: Right" in Options swaps the halves (and style.css moves Jump to the left).
 // - Computer: WASD or the arrow keys move, Space jumps (the player may pick another key in Options), a mouse drag anywhere turns the camera.
+// - Controller (a gamepad): the left stick moves, the right stick turns the camera, A jumps (Options can change the button). `listenPad` from the
+//   kit reads it once a frame for the whole page. While a sheet is open (the kit's, or one that main.ts names with `sheetOpened`) the pad moves
+//   through the sheet's keys and the game hears nothing. Never read `navigator.getGamepads()` yourself.
 // - Options (../options.ts): "Camera speed" scales the drag (50 is the speed below), "Invert look" turns the up and down drag over. Each
 //   value is read when it is used, so a change in the panel works at once.
 // - Leaving the page (another tab or window, a pop-up, Cmd+Tab, another app on a phone) lets everything go. The
@@ -11,12 +14,14 @@
 //   kit (`@nano133/nanoterra/input`) does it: at each leave it calls `release`, and it drops key repeats until a key
 //   goes down again.
 
-import { releaseWhenLost, swallowsKeyup } from "@nano133/nanoterra/input";
+import { listenPad, releaseWhenLost, swallowsKeyup, type PadButton } from "@nano133/nanoterra/input";
 import { options } from "../options";
 
 const STICK_RADIUS = 56;
 const TOUCH_LOOK = 0.0062;
 const MOUSE_LOOK = 0.0045;
+/** The camera's turn with the right stick all the way over, in radians a second. */
+const PAD_LOOK = 2.5;
 
 export class Controls {
   /** -1..1: x to the right, y forward. */
@@ -30,6 +35,13 @@ export class Controls {
   private lookLast = { x: 0, y: 0 };
   private keys = new Set<string>();
   enabled = true;
+  /** The pad's other buttons (main.ts: Start opens Options, the Emotes button opens the wheel). */
+  onPad: (button: PadButton) => void = () => {};
+  private readonly pad = listenPad((button) => {
+    if (!this.enabled) return;
+    if (button === options.get("pad.jump")) this.jumpQueued = true;
+    else this.onPad(button);
+  });
 
   constructor(
     private readonly area: HTMLElement,
@@ -137,12 +149,19 @@ export class Controls {
     this.lookId = null;
     this.stickVec = { x: 0, y: 0 };
     this.stick.hidden = true;
+    this.pad.release();
   }
 
-  /** Called once per frame: the move vector, the camera turn since the last frame, and a jump. */
-  read(): { x: number; y: number; lookX: number; lookY: number; jump: boolean } {
-    let x = this.stickVec.x;
-    let y = this.stickVec.y;
+  /** Called once per frame (`dt`: its seconds): the move vector, the camera turn since the last frame, and a jump. */
+  read(dt: number): { x: number; y: number; lookX: number; lookY: number; jump: boolean } {
+    const walk = this.pad.stick("left");
+    const turn = this.pad.stick("right");
+    let x = this.stickVec.x + walk.x;
+    // (the pad's y is +1 down; the game's y is +1 forward)
+    let y = this.stickVec.y - walk.y;
+    const k = (PAD_LOOK * dt * options.get<number>("cameraSensitivity")) / 50;
+    this.look.x += turn.x * k;
+    this.look.y += turn.y * k * (options.get<boolean>("invertLook") ? -1 : 1);
     if (this.keys.has("a") || this.keys.has("ArrowLeft")) x -= 1;
     if (this.keys.has("d") || this.keys.has("ArrowRight")) x += 1;
     if (this.keys.has("w") || this.keys.has("ArrowUp")) y += 1;

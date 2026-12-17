@@ -7,10 +7,10 @@ import { CONFIG } from "../shared/config";
 import { FREE_LOOK, isOutfit, LOOKS, outfitById, type Outfit } from "../shared/looks";
 import plays from "../../plays.json";
 import { SCHEME } from "../shared/scheme";
-import { pauseWhenLeft, quietWhenHidden } from "@nano133/nanoterra/input";
+import { listenPad, pauseWhenLeft, quietWhenHidden, sheetOpened, type PadButton } from "@nano133/nanoterra/input";
 import { mountFriends, type MountedFriends } from "@nano133/nanoterra/friends/panel";
 import "@nano133/nanoterra/friends/style.css";
-import { mountOptions, optionSection } from "@nano133/nanoterra/options";
+import { mountOptions, optionSection, padBinding, padLabel } from "@nano133/nanoterra/options";
 import "@nano133/nanoterra/options/style.css";
 import { EMOTE_KEY_OPTION, EMOTE_OPTION_DEFS } from "@nano133/nanoterra/emotes";
 import { loadEmotes } from "@nano133/nanoterra/emotes/player";
@@ -53,6 +53,9 @@ const game = new Game(
       $("end-best").textContent = isBest ? "A new best!" : `Best: ${best}`;
       end.hidden = false;
       $("again").focus();
+      // The player may still press Jump as the time ends: for a moment the card takes no press, so it does not start a new round by itself.
+      const at = performance.now();
+      endDone = sheetOpened({ root: end, back: () => {}, press: (b) => performance.now() - at < 700 || startPresses($("again"))(b) });
       showWhere();
     },
   },
@@ -61,6 +64,29 @@ timeEl.textContent = `${Math.floor(CONFIG.round.seconds / 60)}:${String(CONFIG.r
 $("best").textContent = game.best ? `Best: ${game.best}` : "";
 
 const pausedCard = $("paused");
+
+// ---- a controller ----
+// The kit's `listenPad` reads it (game/controls.ts: the sticks and Jump). A screen over the game is a sheet: the kit's sheets join by themselves, and
+// each card of this page says when it opens (`sheetOpened`) and calls the function it got when it closes. In a sheet the D-pad or the left stick
+// moves the focus, A presses the key, and B and Start go back. A card that you add over the game does the same.
+let startDone = () => {};
+let endDone = () => {};
+let pausedDone = () => {};
+/** On the start and the end card there is nothing to go back to: Start presses the card's first key, as A does on it. */
+function startPresses(key: HTMLElement) {
+  return (button: PadButton) => {
+    if (button !== "Start") return false;
+    key.click();
+    return true;
+  };
+}
+// The start card names the controller's keys while one is there.
+listenPad(undefined, {
+  onConnect: (on) => {
+    $("how-pad-jump").textContent = padLabel(options.get<PadButton>("pad.jump"));
+    $("how-pad").hidden = !on;
+  },
+});
 
 // ---- the friends list ----
 // The admin's friends setting (GET /api/config): Nanoterra's friends in nanoterra.party's window, the game's own players (/api/friends), or none.
@@ -111,7 +137,7 @@ function startFriends() {
 
 // ---- options ----
 // The gear key in the HUD and the kit's panel (Basic and Advanced). The settings themselves are in options.ts; the game reads them where it uses them.
-mountOptions($("options"), options, {
+const optionsPanel = mountOptions($("options"), options, {
   onOpen: () => {
     optionsOpen = true;
     holdGame();
@@ -121,6 +147,11 @@ mountOptions($("options"), options, {
     holdGame();
   },
 });
+
+game.controls.onPad = (button) => {
+  if (button === "Start") optionsPanel.open();
+  else if (button === options.get("pad.emotes")) openWheel();
+};
 
 // A closed panel gives the focus back to its key (for a keyboard player). A press on the game takes it away again, so a key the game does not
 // use (Space, after Jump moved to another key) does not press the HUD key that still has the focus.
@@ -133,13 +164,14 @@ $("view").addEventListener("pointerdown", () => {
 // /api/config `emotes`) can take them off; then there is no key. The clips load when the wheel first opens (`loadEmotes`), never with the game.
 // This game is single-player: a multiplayer game sends each emote to the others from the character's `onEmote` (nanoterraCharacter.ts) and plays
 // theirs with `playRemote` from "@nano133/nanoterra/emotes/player" (the kit's README, "Emotes").
+let openWheel = () => {};
 function startEmotes() {
   if ((config.character ?? CONFIG.character) !== "nanoterra" || config.emotes === "off") return;
   // The wheel's settings join the panel only when the wheel is there: "Show the Emotes key" and its key on a keyboard (B). "Show other players'
   // emotes" is left out: one player sees no other. A multiplayer game adds all three: `options.add(EMOTE_OPTIONS)`.
-  options.add([...optionSection("emotes", EMOTE_OPTION_DEFS.filter((d) => d.key === "show"), "Emotes"), EMOTE_KEY_OPTION]);
+  options.add([...optionSection("emotes", EMOTE_OPTION_DEFS.filter((d) => d.key === "show"), "Emotes"), EMOTE_KEY_OPTION, padBinding("emotes", "Emotes", "Select")]);
   const root = $("emotes");
-  mountEmotes(root, {
+  const wheel = mountEmotes(root, {
     game: GAME_KEY,
     onPlay: (id) => void game.emote(id),
     onOpen: () => void loadEmotes(),
@@ -148,6 +180,7 @@ function startEmotes() {
     // B opens the wheel only while nothing else is over the game.
     keyAllowed: () => !(sheet.open || shopOpen || signinOpen || friendsOpen || optionsOpen) && pausedCard.hidden,
   });
+  openWheel = () => wheel.open();
   const layer = root.querySelector<HTMLElement>(".n133e-layer");
   if (layer)
     new MutationObserver(() => {
@@ -182,9 +215,11 @@ function pauseForLeave() {
   quiet.hold();
   pausedCard.hidden = false;
   $("resume").focus();
+  pausedDone = sheetOpened({ root: pausedCard, back: resume });
 }
 
 function resume() {
+  pausedDone();
   pausedCard.hidden = true;
   quiet.letGo();
   holdGame();
@@ -356,6 +391,8 @@ async function startPaidRound(playId: string) {
   const r = await post<{ used: boolean; again: boolean }>("/api/plays/use", { playId, ref }).catch(() => null);
   await shop.ready().catch(() => null);
   if (!r?.used) return;
+  startDone();
+  endDone();
   start.hidden = true;
   end.hidden = true;
   paidRound = true;
@@ -369,12 +406,14 @@ for (const after of PLAY_ID ? ["play", "again"] : []) {
 
 $("play").addEventListener("click", () => {
   paidRound = false;
+  startDone();
   start.hidden = true;
   game.start();
   showWhere();
 });
 $("again").addEventListener("click", () => {
   paidRound = false;
+  endDone();
   end.hidden = true;
   game.start();
   showWhere();
@@ -398,6 +437,7 @@ play.disabled = false;
 play.removeAttribute("aria-busy");
 play.textContent = "Play";
 document.documentElement.dataset.boot = "ready";
+startDone = sheetOpened({ root: start, back: () => {}, press: startPresses(play) });
 
 // ---- start ----
 

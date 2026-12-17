@@ -160,6 +160,16 @@ never leave a white screen or a loader that does not end. Six rules:
   uses it, and follow a change with `options.subscribe`. Offer only what the game really does (the starter has no sound, so it offers no volume). Never keep a second
   copy of a setting in your own storage, and never use a setting for a rule, a score or a price. The kit's README ("The options menu") has every field.
 
+## A game controller
+
+- `game/controls.ts` calls the kit's `listenPad` (`@nano133/nanoterra/input`): the left stick moves, the right stick turns the camera (`PAD_LOOK`, times Camera
+  speed), and the button in `pad.jump` jumps. Every other button goes to `onPad` (`main.ts`): Start opens Options, the button in `pad.emotes` opens the wheel. The
+  two bindings are `padBinding` defs beside their keys, so Options shows and changes them. Never read `navigator.getGamepads()` yourself.
+- **A screen over the game is a sheet.** The kit's sheets move with the controller by themselves. Each screen of the game's own calls `sheetOpened({ root, back })`
+  after it shows, and the function it gets back when it goes: the start card, the Paused card and the end card (`main.ts`) and the account sheet (`ui/sheet.ts`). While
+  one is open the game hears no button. A screen you add over the game does the same, or a controller cannot use it and the game still hears the buttons behind it.
+- The end card takes no press for its first 0.7 s: a player who still presses Jump as the time ends must see the score first.
+
 ## Emotes
 
 - Nanoterra's eleven emotes (Wave, Cheer, Clap, Dance, Bow, Shrug, Laugh, Point, Sit, Facepalm, Spin) on the kit's wheel (`@nano133/nanoterra/emotes`), for the

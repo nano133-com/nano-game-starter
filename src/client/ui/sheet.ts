@@ -1,6 +1,7 @@
 // One sheet (a <dialog>) for the looks, the sign-in and the pay screen. It traps focus, Escape closes it,
-// and on a phone it rises from the bottom.
+// and on a phone it rises from the bottom. A controller moves through it, and its B closes it (`sheetOpened`).
 
+import { sheetOpened } from "@nano133/nanoterra/input";
 import { h } from "./dom";
 
 export class Sheet {
@@ -8,6 +9,7 @@ export class Sheet {
   private readonly title: HTMLElement;
   private readonly body: HTMLElement;
   private cleanups: (() => void)[] = [];
+  private padDone = () => {};
   onOpenChange: (open: boolean) => void = () => {};
 
   constructor(root: HTMLElement) {
@@ -30,6 +32,7 @@ export class Sheet {
     this.body.replaceChildren(content);
     if (!this.dialog.open) {
       this.dialog.showModal();
+      this.padDone = sheetOpened({ root: this.dialog, back: () => this.close() });
       this.onOpenChange(true);
     }
     this.body.scrollTop = 0;
@@ -54,6 +57,7 @@ export class Sheet {
   }
 
   private closed() {
+    this.padDone();
     this.runCleanups();
     this.onOpenChange(false);
   }

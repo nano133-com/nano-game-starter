@@ -77,7 +77,8 @@ body {
   touch-action: manipulation;
 }
 
-.btn:focus-visible {
+.btn:focus-visible,
+html[data-n133-input="pad"] .btn:focus {
   outline: 3px solid var(--sea);
   outline-offset: 2px;
 }

@@ -187,7 +187,7 @@ export class Game {
     const dt = this.paused ? 0 : Math.min(0.05, this.clock.getDelta());
     if (this.paused) this.clock.getDelta();
     this.t += dt;
-    const input = this.controls.read();
+    const input = this.controls.read(dt);
     this.yaw -= input.lookX;
     this.pitch = Math.min(1.15, Math.max(0.05, this.pitch + input.lookY));
 

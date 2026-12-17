@@ -14,7 +14,8 @@ straight to your own wallet. You change the game with your AI assistant.
   never changes a score.
 - **Sign in without a password.** A passkey (Face ID, Touch ID or the device PIN, on your own domain) or a Nano wallet app (Berry
   Wallet, NanChat, Nautilus).
-- **Phones first.** A thumbstick on the left, camera on the right. Keyboard and mouse on a computer.
+- **Phones first.** A thumbstick on the left, camera on the right. Keyboard and mouse on a computer. A game controller works on
+  both.
 - **Options and emotes.** An Options key (camera speed, the stick's side, less motion, quality, the Jump key) and Nano Island's
   emote wheel (Wave, Cheer, Dance and eight more) for the Nanoterra character.
 
@@ -265,6 +266,10 @@ the side of the move stick) and **Advanced** (invert look, less motion, quality,
 and stays in the player's browser. The settings are in `src/client/options.ts`: ask your AI assistant to add one ("add a setting that
 hides the gem arrows"); `AGENTS.md` says how. The panel is the package's (`@nano133/nanoterra/options`).
 
+**A game controller.** The left stick moves, the right stick turns the camera, A jumps, the View button opens the emotes, and the Menu button opens
+the Options, where the player can give Jump and Emotes another button. The D-pad and A work in every sheet, and B goes back. The package reads the
+controller (`@nano133/nanoterra/input`); try yours at the [pad check](https://nano133-com.github.io/kit/pad-check/).
+
 **Emotes.** With the Nanoterra character, an **Emotes** key (above Jump on a phone) opens Nano Island's wheel: Wave, Cheer, Clap, Dance,
 Bow, Shrug, Laugh, Point, Sit, Facepalm and Spin, eight at a time (Edit changes which). Tap one, or hold the key and slide onto one; B
 opens it on a keyboard. The dances load only when the wheel first opens, so the game's first load stays small. In `/admin`, **Nanoterra emotes**
@@ -426,6 +431,10 @@ Move the kit with `npm install @nano133/nanoterra@<version>`, then run `npm run 
   neither changes nothing. It brings 0.26.0 too: a touch screen can show the wallet's QR code, and Back then the same wallet does not wait for ever.
 - **0.28.0 (Nanoterra's Admin key signs you in):** nothing to change. With "Continue with Nanoterra" on (0.27.0 above), the Admin key beside your game
   on Nanoterra opens `/admin` with you signed in.
+- **0.29.2 (a game controller):** your game decides. With no change, the package's own sheets do not move with a controller either: one call of
+  `listenPad` starts it. Follow the starter: `src/client/game/controls.ts` (the sticks and Jump), `padBinding` in `src/client/options.ts`, and in
+  `src/client/main.ts` "a controller", `game.controls.onPad` and each `sheetOpened` (the start card, the Paused card, the end card; the account sheet's
+  is in `src/client/ui/sheet.ts`). It brings 0.29.1 too: Up and Down in a sheet go to the next row first.
 
 ## Files you will change
 
