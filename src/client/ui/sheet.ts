@@ -1,7 +1,8 @@
 // One sheet (a <dialog>) for the looks, the sign-in and the pay screen. It traps focus, Escape closes it,
-// and on a phone it rises from the bottom. A controller moves through it, and its B closes it (`sheetOpened`).
+// and on a phone it rises from the bottom. A controller moves through it, and its B closes it (`sheetOpened`); while the controller is the last
+// input, a line at the bottom says so (`padHint`: B's picture and "Back").
 
-import { sheetOpened } from "@nano133/nanoterra/input";
+import { padHint, sheetOpened } from "@nano133/nanoterra/input";
 import { h } from "./dom";
 
 export class Sheet {
@@ -16,7 +17,9 @@ export class Sheet {
     this.title = h("h2", { id: "sheet-title" });
     this.body = h("div", { class: "sheet-body" });
     const close = h("button", { class: "btn btn-ghost sheet-close", type: "button", "aria-label": "Close", onclick: () => this.close() }, "Close");
-    this.dialog = h("dialog", { class: "sheet", "aria-labelledby": "sheet-title" }, h("div", { class: "sheet-head" }, this.title, close), this.body);
+    const back = padHint("East", "Back");
+    back.classList.add("sheet-pad");
+    this.dialog = h("dialog", { class: "sheet", "aria-labelledby": "sheet-title" }, h("div", { class: "sheet-head" }, this.title, close), this.body, back);
     this.dialog.addEventListener("close", () => this.closed());
     // Escape closes the dialog before its `close` event: the controller's list must not hold a hidden sheet in between.
     this.dialog.addEventListener("cancel", () => this.padDone());

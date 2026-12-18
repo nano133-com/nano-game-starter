@@ -7,7 +7,8 @@ import { CONFIG } from "../shared/config";
 import { FREE_LOOK, isOutfit, LOOKS, outfitById, type Outfit } from "../shared/looks";
 import plays from "../../plays.json";
 import { SCHEME } from "../shared/scheme";
-import { listenPad, pauseWhenLeft, quietWhenHidden, sheetOpened, type PadButton } from "@nano133/nanoterra/input";
+import { listenPad, padGlyph, pauseWhenLeft, quietWhenHidden, sheetOpened, type PadButton } from "@nano133/nanoterra/input";
+import "@nano133/nanoterra/input/style.css";
 import { mountFriends, type MountedFriends } from "@nano133/nanoterra/friends/panel";
 import "@nano133/nanoterra/friends/style.css";
 import { mountOptions, optionSection, padBinding, padLabel } from "@nano133/nanoterra/options";
@@ -80,10 +81,13 @@ function startPresses(key: HTMLElement) {
     return true;
   };
 }
-// The start card names the controller's keys while one is there.
+// The start card names the controller's keys while one is there. Jump's button is its picture (the kit draws a button by its place, right on every
+// make of controller); a screen reader hears its words.
 listenPad(undefined, {
   onConnect: (on) => {
-    $("how-pad-jump").textContent = padLabel(options.get<PadButton>("pad.jump"));
+    const button = options.get<PadButton>("pad.jump");
+    $("how-pad-jump").replaceChildren(padGlyph(button, 18));
+    $("how-pad-jump").setAttribute("aria-label", padLabel(button));
     $("how-pad").hidden = !on;
   },
 });
@@ -138,6 +142,8 @@ function startFriends() {
 // ---- options ----
 // The gear key in the HUD and the kit's panel (Basic and Advanced). The settings themselves are in options.ts; the game reads them where it uses them.
 const optionsPanel = mountOptions($("options"), options, {
+  // Start opens the panel (below): the key shows the button's picture while the controller is the last input.
+  padHint: "Start",
   onOpen: () => {
     optionsOpen = true;
     holdGame();
@@ -177,6 +183,8 @@ function startEmotes() {
     onOpen: () => void loadEmotes(),
     nanoterraEmotes: config.emotes ?? "on",
     options,
+    // The key shows the button that opens the wheel (below), as the player has it in Options.
+    padHint: () => options.get<PadButton>("pad.emotes"),
     // B opens the wheel only while nothing else is over the game.
     keyAllowed: () => !(sheet.open || shopOpen || signinOpen || friendsOpen || optionsOpen) && pausedCard.hidden,
   });

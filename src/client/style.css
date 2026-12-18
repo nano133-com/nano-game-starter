@@ -602,6 +602,29 @@ html[data-boot="failed"] #play {
   line-height: 1.45;
 }
 
+/* What a controller's B does in the sheet (ui/sheet.ts: the kit's `padHint`), at its bottom edge. The kit shows a hint only while the controller is
+   the last input; !important beats the hint's own inline `display: none`, as in the kit's rule. */
+html[data-n133-input="pad"] .sheet-pad {
+  display: flex !important;
+  flex: none;
+  justify-content: flex-end;
+  padding: 9px 20px max(9px, env(safe-area-inset-bottom));
+  border-top: 1px solid var(--line);
+  color: var(--ink-soft);
+  font-size: 13px;
+  font-weight: 650;
+}
+
+html[data-n133-input="pad"] .sheet-body {
+  padding-bottom: 16px;
+}
+
+/* Jump's button on the start card (the kit's `padGlyph`), in the line of text. */
+#how-pad-jump svg {
+  display: inline-block;
+  vertical-align: -4px;
+}
+
 .status {
   min-height: 1.4em;
   font-weight: 600;
