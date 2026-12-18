@@ -18,6 +18,8 @@ export class Sheet {
     const close = h("button", { class: "btn btn-ghost sheet-close", type: "button", "aria-label": "Close", onclick: () => this.close() }, "Close");
     this.dialog = h("dialog", { class: "sheet", "aria-labelledby": "sheet-title" }, h("div", { class: "sheet-head" }, this.title, close), this.body);
     this.dialog.addEventListener("close", () => this.closed());
+    // Escape closes the dialog before its `close` event: the controller's list must not hold a hidden sheet in between.
+    this.dialog.addEventListener("cancel", () => this.padDone());
     this.dialog.addEventListener("click", (e) => {
       if (e.target === this.dialog) this.close();
     });
@@ -47,7 +49,10 @@ export class Sheet {
   }
 
   close() {
-    if (this.dialog.open) this.dialog.close();
+    if (!this.dialog.open) return;
+    // Before the dialog goes: its `close` event comes a task later, and a controller read in between would find a hidden sheet.
+    this.padDone();
+    this.dialog.close();
   }
 
   private runCleanups() {
