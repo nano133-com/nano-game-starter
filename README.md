@@ -268,7 +268,7 @@ hides the gem arrows"); `AGENTS.md` says how. The panel is the package's (`@nano
 
 **A game controller.** The left stick moves, the right stick turns the camera, A jumps, the View button opens the emotes, and the Menu button opens
 the Options, where the player can give Jump and Emotes another button. The D-pad and A work in every sheet, and B goes back. While the controller is
-the last input, the keys show its buttons as small pictures (the Options key, the Emotes key, "Back" at the bottom of a sheet). The package reads the
+the last input, the keys show its buttons as small pictures (the Options key, the Emotes key, the Jump key of a phone, "Back" at the bottom of a sheet). The package reads the
 controller (`@nano133/nanoterra/input`); try yours at the [pad check](https://nano133-com.github.io/kit/pad-check/).
 
 **Emotes.** With the Nanoterra character, an **Emotes** key (above Jump on a phone) opens Nano Island's wheel: Wave, Cheer, Clap, Dance,

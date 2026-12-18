@@ -213,6 +213,20 @@ html[data-n133-input="pad"] .btn:focus {
   }
 }
 
+/* Jump's controller button, under the word, while a controller is the last input. */
+.jump-pad {
+  display: none;
+}
+
+html[data-n133-input="pad"] .jump-pad {
+  display: block;
+  margin-top: 5px;
+}
+
+.jump-pad svg {
+  margin: 0 auto;
+}
+
 .stick {
   position: absolute;
   width: 124px;

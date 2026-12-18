@@ -7,7 +7,7 @@ import { CONFIG } from "../shared/config";
 import { FREE_LOOK, isOutfit, LOOKS, outfitById, type Outfit } from "../shared/looks";
 import plays from "../../plays.json";
 import { SCHEME } from "../shared/scheme";
-import { listenPad, padGlyph, pauseWhenLeft, quietWhenHidden, sheetOpened, type PadButton } from "@nano133/nanoterra/input";
+import { listenPad, padGlyph, padHint, pauseWhenLeft, quietWhenHidden, sheetOpened, type PadButton } from "@nano133/nanoterra/input";
 import "@nano133/nanoterra/input/style.css";
 import { mountFriends, type MountedFriends } from "@nano133/nanoterra/friends/panel";
 import "@nano133/nanoterra/friends/style.css";
@@ -83,11 +83,22 @@ function startPresses(key: HTMLElement) {
 }
 // The start card names the controller's keys while one is there. Jump's button is its picture (the kit draws a button by its place, right on every
 // make of controller); a screen reader hears its words.
+// The Jump key of a phone or a tablet shows the same picture while a controller is the last input (`padHint`).
+const jumpPad = document.createElement("span");
+jumpPad.className = "jump-pad";
+$("jump-btn").append(jumpPad);
+function drawJump() {
+  const button = options.get<PadButton>("pad.jump");
+  $("how-pad-jump").replaceChildren(padGlyph(button, 18));
+  $("how-pad-jump").setAttribute("aria-label", padLabel(button));
+  jumpPad.replaceChildren(padHint(button));
+}
+drawJump();
+options.subscribe((key) => {
+  if (key === "pad.jump") drawJump();
+});
 listenPad(undefined, {
   onConnect: (on) => {
-    const button = options.get<PadButton>("pad.jump");
-    $("how-pad-jump").replaceChildren(padGlyph(button, 18));
-    $("how-pad-jump").setAttribute("aria-label", padLabel(button));
     $("how-pad").hidden = !on;
   },
 });
