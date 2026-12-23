@@ -34,8 +34,8 @@
     // address can open /admin. This example address belongs to nobody: while it stays, the game is in
     // test mode and every pay screen says "TEST MODE: DO NOT PAY".
     "RECEIVE_ADDRESS": "nano_1111111111111111111111111111111111111111111111111111hifc8npp",
-    // "on" keeps test mode even with your own address. "off" sells for real.
-    "TEST_MODE": "off",
+    // "on" keeps test mode even with your own address. "off" sells for real: set it when you are ready (README, step 6).
+    "TEST_MODE": "on",
     // Optional: the public site key of a Cloudflare Turnstile widget (its secret is TURNSTILE_SECRET). `none` (or
     // empty) means not set.
     "TURNSTILE_SITE_KEY": "none",

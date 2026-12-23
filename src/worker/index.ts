@@ -184,8 +184,7 @@ export default {
     const now = Date.now();
     ctx.waitUntil(
       (async () => {
-        const scan = await shopOf(env, now).scan(now);
-        if (scan.error) console.warn("payment scan", scan.error);
+        await shopOf(env, now).scan(now); // the kit logs a scan that failed
         await playerSignin(env, now).clean(now);
         await adminSigninOf(env, now).clean(now);
         await cleanUp(env.DB, now);

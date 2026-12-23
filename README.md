@@ -22,13 +22,15 @@ straight to your own wallet. You change the game with your AI assistant.
 ## Launch your game in 6 steps
 
 1. **Get a Nano address.** Install [Berry Wallet](https://www.berrywallet.org) on your phone. Tap Receive
-   and copy your address (it starts with `nano_`).
+   and copy your address (it starts with `nano_`). Each game needs an address of its own: one that
+   no other game or shop is paid on. The game finds a payment by its address and its exact amount, so
+   it cannot tell which game a payment on a shared address is for.
 2. **Click "Deploy to Cloudflare"** (above). Sign in to GitHub and Cloudflare (both are free).
    Cloudflare copies this project into your GitHub account, makes the database, and puts the game
    online. On the setup page, paste your address into `RECEIVE_ADDRESS` and leave the other fields as they are
    (step 4 adds the optional keys later).
-3. **Try it in test mode.** Open your game's address (`https://<name>.<you>.workers.dev`). Until your
-   own address is set, every pay screen says **TEST MODE: DO NOT PAY**. Open `/admin` and sign in with
+3. **Try it in test mode.** Open your game's address (`https://<name>.<you>.workers.dev`). Until you
+   set `TEST_MODE` to `off` (step 6), every pay screen says **TEST MODE: DO NOT PAY**. Open `/admin` and sign in with
    the wallet that holds your address: only your own address can open it. The admin login is its own: you can be signed in to
    the game as a player and to `/admin` as the creator at the same time (two cookies). The admin login lasts one day: sign out of `/admin`
    before you share the browser.
