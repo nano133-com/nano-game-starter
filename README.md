@@ -394,7 +394,7 @@ Move the kit with `npm install @nano133/nanoterra@<version>`, then run `npm run 
   store reads the plays' tables (`createD1Store(env.DB, { plays: true })`).
 - **0.16.0 (the new pay sheet):** no code change. Buy in the kit's list of looks (the starter's Looks keys open it) first shows the look large
   with its price (the offer step; `offer: false` in `mountShop` keeps the 0.15 flow), and a paid sheet stays on its success until "Keep
-  playing". A test of your own that pins the shop's words or its class names changes (the kit's CHANGELOG lists them). Optional:
+  playing". A test of your own that pins the shop's words or its class names can fail now: delete it (`AGENTS.md`, "Tests"). Optional:
   `preview`, `next` and `celebrate` in `mountShop`, and the new `--n133-*` tokens in `style.css` (the kit's README, "The pay sheet").
 - **0.17.0 (Sign in from Nanoterra in the kit):** the starter's own `src/worker/nanoterra.ts` became the kit's part (`@nano133/nanoterra/connect`;
   the kit's README, "Moving the game starter onto the part"). A copy of the game made before this change can follow the same steps. Check your

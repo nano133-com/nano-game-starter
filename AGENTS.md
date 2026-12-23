@@ -21,7 +21,7 @@ creator's address. The Worker holds **no key**: it only reads the Nano ledger to
 | `src/client/options.ts` | The player's settings (`@nano133/nanoterra/options`): one store, kept in this browser (`n133-options:gem-island`), with the Options key and panel mounted in `main.ts`. See "The options menu" below. |
 | `src/client/ui/`, `src/client/style.css` | The account sheet and the look of the page. The Looks sheet, the pay sheet, the player's sign-in sheet and the admin's sign-in **are the package's** (see "The shop and the player's sign-in" and "The admin's sign-in"); `style.css` only gives them the game's colours. Change with care (see "Never change"). |
 | `public/` | Static files: `art/wide.jpg`, `art/tall.jpg`, `favicon.svg`, `nanoterra.css` (the game's colours for the Sign in from Nanoterra screens: see "Safe changes"), and `boot.js` (what the start card says when the game's files do not come: see "Slow networks"). |
-| `scripts/` | `check-slow.mjs` (`npm run check:slow`) and `compress-models.mjs` (`npm run compress:models`): see "Slow networks". |
+| `scripts/` | `compress-models.mjs` (`npm run compress:models`): see "Slow networks". |
 | `src/worker/` | The server. See "Never change". The shop and the player's sign-in are the package's: `src/worker/player.ts` only sets them up on this game's tables and settings. The admin's sign-in is the package's too: `src/worker/admin.ts` sets it up. |
 | `src/shared/scheme.ts` | The FROZEN passkey scheme of this game (see "The shop and the player's sign-in"). Set your domain in it once, before the first player; never change it after. |
 | `src/shared/` | Code for both sides: looks (`looks.ts`, with the rules in `@nano133/nanoterra/looks`), config, the passkey scheme, security headers. |
@@ -35,7 +35,7 @@ creator's address. The Worker holds **no key**: it only reads the Nano ledger to
 ```sh
 npm install
 npm run dev        # build, apply the local database, run on http://localhost:8787
-npm run check      # typecheck + tests + build: run it before every commit
+npm run check      # typecheck + tests + build: run it before a push (see "Tests")
 ```
 
 - Local secrets go in `.dev.vars` (copy `.dev.vars.example`). Git ignores it. Sign in from Nanoterra stays off on your computer (no
@@ -44,6 +44,28 @@ npm run check      # typecheck + tests + build: run it before every commit
   `npm run build`, then `npm run deploy`, which applies new database migrations first).
 - To deploy by hand: `npx wrangler login`, then `npm run deploy`.
 - Test the game on a phone first (portrait and landscape), then a tablet, then a computer.
+
+## Tests
+
+Write a test only when a fault can **lose money, lose a player's progress, or open an account**. A look, a layout, words, a sound
+or a new feature gets no test: play the game and look. Before a push, run `npm run check`, then play the part you changed once.
+Add no gate and no browser test script (one short play script at most). When a change breaks a test that is not about money,
+progress or an account, delete that test: do not repair it. After a change to money, sign-in or saved data, ask one fresh reviewer
+(a person, or a new assistant session) to read the diff. **Never delete or weaken these (in `test/`) to make a change pass:**
+
+- **Money:** `paid-round`, `admin` (test mode, the rounds to send back).
+- **Sign-in and `/admin`:** `admin`, `adminConformance`, `adminLogin`, `adminNanoterra`, `adminPasskeys`, `adminSignin`, `signin`,
+  `wallets`, `connectConformance`, `connectSetup`, `nanoterra`, `gameSwitches`, `http` (the cookies), `headers` (no site frames the game).
+- **Wallet keys and saved data:** `scheme` (a passkey's Nano address never changes), `adminConformance` and `gameSwitches` (a setting
+  changes no order or owned look), `friends` (the game's own friends list).
+
+Some of these cases expect the starter's own values: the look `sunset`, named Sunset, at $0.25 (`admin`), and an empty
+`plays.json` (`admin`, `gameSwitches`). When you change `looks.json` or `plays.json` on purpose, change those expected
+values to match. That is not weakening: keep every case. Two cases in `gameSwitches` check words only ("each switch says
+in words what it does" and "the character switch says that it needs sign-in"): delete one when a change breaks it.
+
+Keep `"signin": "exchange"` in `game.config.json`: the sign-in tests read that file. To turn sign-in from Nanoterra off,
+use the switch in `/admin`.
 
 ## Safe changes
 
@@ -70,8 +92,8 @@ npm run check      # typecheck + tests + build: run it before every commit
 - **A look's model:** a look's slot `head`, `hand` or `back` names a model in `public/looks/` (`"slots": { "hand": "shovel" }` is
   `public/looks/shovel.glb`). `src/client/game/worn.ts` loads it (GLTFLoader, only when worn), shares it and frees it; the Nanoterra character
   hangs it on `socket(slot)` and the penguin on its own flipper, head or back. A hand model has an empty `grip_R` node where the hand holds it.
-  `test/lookModels.test.ts` runs the package's cosmetic check (`@nano133/nanoterra/model`, `COSMETIC_LIMITS[slot]`) on every model there: never
-  add an exception to make a new model pass. In a run, `hold` in `worn.ts` turns a hand model down (the elbow's bend would lift it in front of the
+  `test/lookModels.test.ts` runs the package's cosmetic check (`@nano133/nanoterra/model`, `COSMETIC_LIMITS[slot]`) on every model there: keep
+  a new model inside those limits, for the phones. It is a test of a look (see "Tests"). In a run, `hold` in `worn.ts` turns a hand model down (the elbow's bend would lift it in front of the
   face); a back model gets the package's `hideTail` and `hideWings`.
 - Keep the first load small (see "Slow networks"), and keep 60 frames a second on a mid-range phone: few objects, simple
   materials, no real-time shadows.
@@ -103,14 +125,10 @@ never leave a white screen or a loader that does not end. Six rules:
    need WebAssembly, which the Content Security Policy does not allow (see "Never change", 7), and the kit's check refuses them.
 5. **Keep the first download under the budget:** 300 KB before Play on a phone (the starter is about 220 KB). A big library,
    picture or model goes in a chunk that loads later (`import()`), never in the imports of `main.ts`.
-6. **Run the check.** `npm run check:slow` builds the game, serves it on 127.0.0.1 as Cloudflare would (Brotli, the same headers),
-   and loads it in Google Chrome at Slow 4G (1.6 Mbps, 750 kbps up, 150 ms) and 3G (400 kbps, 400 ms): a phone (390x844), a
-   tablet and a computer, each with an empty cache. It prints the bytes before Play, the first paint and the time to Play, and
-   fails over the budget (phone: 300 KB; paint 2 s / 3 s; Play 4 s / 8 s, on Slow 4G / 3G; why: `BUDGET` in the script). Then it
-   breaks the network on purpose (a failed script, a new deploy, a stalled script, a part that fails after the start) and checks
-   the words and keys above; the pictures go to `dist/slow-check/`. A good result for the starter: phone, 3G, about 222 KB, the
-   card at 1.6 s, Play at 5.5 s, four "ok" lines and "Passed." Run it after you add a file, a library or a loader, and before you
-   deploy. It needs Google Chrome installed (`--phone` checks the phone only; `--no-faults` skips the broken network).
+6. **Try it on a slow line.** After you add a file, a library or a loader, open the game once with the network set to Slow 4G
+   or 3G and the cache off (the browser's developer tools), at a phone's size. On Slow 4G aim for the start card within 2 s and
+   Play within 4 s; on 3G, 3 s and 8 s. The Network tab also shows the bytes before Play. To see "The game did not load", block
+   the game's script there.
 
 ## Rules for looks
 
