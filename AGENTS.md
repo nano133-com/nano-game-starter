@@ -54,6 +54,8 @@ progress or an account, delete that test: do not repair it. After a change to mo
 (a person, or a new assistant session) to read the diff. **Never delete or weaken these (in `test/`) to make a change pass:**
 
 - **Money:** `paid-round`, `admin` (test mode, the rounds to send back).
+- **Money and saved data:** all of `purchases.test.ts` (a payment is found after the buyer closed the page; a new migration keeps every
+  purchase).
 - **Sign-in and `/admin`:** `admin`, `adminConformance`, `adminLogin`, `adminNanoterra`, `adminPasskeys`, `adminSignin`, `signin`,
   `wallets`, `connectConformance`, `connectSetup`, `nanoterra`, `gameSwitches`, `http` (the cookies), `headers` (no site frames the game).
 - **Wallet keys and saved data:** `scheme` (a passkey's Nano address never changes), `adminConformance` and `gameSwitches` (a setting

@@ -12,19 +12,24 @@ import * as nanoNs from "nanocurrency-web";
 import { SESSION_DAYS } from "@nano133/nanoterra/player-signin";
 import { ADMIN_SESSION_MS, adminKey } from "@nano133/nanoterra/admin-signin";
 
-const MIGRATIONS = ["migrations/0001_init.sql", "migrations/0002_wallet_apps.sql", "migrations/0003_nanoterra.sql", "migrations/0004_nanoterra_record.sql", "migrations/0005_admin_logins.sql", "migrations/0006_signin_scope.sql", "migrations/0007_friends.sql", "migrations/0008_player_signin.sql", "migrations/0009_admin_passkeys.sql", "migrations/0010_plays.sql"];
+const MIGRATIONS = ["0001_init.sql", "0002_wallet_apps.sql", "0003_nanoterra.sql", "0004_nanoterra_record.sql", "0005_admin_logins.sql", "0006_signin_scope.sql", "0007_friends.sql", "0008_player_signin.sql", "0009_admin_passkeys.sql", "0010_plays.sql"];
 
-/** A fresh, empty D1 database with the game's tables. */
-export async function makeDb(): Promise<{ db: D1Database; close: () => Promise<void> }> {
+/** Runs files of migrations/ on a database, in the order given. */
+export async function migrate(db: D1Database, files: string[]): Promise<void> {
+  for (const file of files) {
+    const sql = readFileSync(`migrations/${file}`, "utf8").replace(/--[^\n]*/g, "");
+    for (const stmt of sql.split(";")) if (stmt.trim()) await db.prepare(stmt).run();
+  }
+}
+
+/** A fresh D1 database with the game's tables: the files of MIGRATIONS, in order (or only the files given). */
+export async function makeDb(files: string[] = MIGRATIONS): Promise<{ db: D1Database; close: () => Promise<void> }> {
   // Miniflare 5 (the one in wrangler 4.149) reads its older option form through convertV4MiniflareOptions.
   const mf = new Miniflare(
     convertV4MiniflareOptions({ modules: true, compatibilityDate: "2026-10-01", script: "export default { fetch() { return new Response('') } }", d1Databases: { DB: `test-${randomUUID()}` } }),
   );
   const db = (await mf.getD1Database("DB")) as unknown as D1Database;
-  for (const file of MIGRATIONS) {
-    const sql = readFileSync(file, "utf8").replace(/--[^\n]*/g, "");
-    for (const stmt of sql.split(";")) if (stmt.trim()) await db.prepare(stmt).run();
-  }
+  await migrate(db, files);
   return { db, close: () => mf.dispose() };
 }
 
