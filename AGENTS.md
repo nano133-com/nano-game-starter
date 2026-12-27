@@ -225,7 +225,7 @@ Both come from the package `@nano133/nanoterra` (since 0.9.0). The game does not
   buys one turn and nothing else: never a prize, a ticket, money, anything random or a better chance to win. Never change the defaults of Paid rounds (Settings), never
   press the owner's confirmation, never turn test mode off, and never add a key or a send for money back (the admin lists it; the owner sends it by hand).
   A pretend payment exists only in tests (`test/paid-round.test.ts`).
-- **The player's sign-in** (`@nano133/nanoterra/player-signin`): a passkey, or Berry Wallet, NanChat or Nautilus, on `/api/signin/*` and `/api/signout`, with
+- **The player's sign-in** (`@nano133/nanoterra/player-signin`): a passkey, or Berry Wallet or Nautilus, on `/api/signin/*` and `/api/signout`, with
   the session cookie `session`. `src/worker/player.ts` makes it with `createPlayerSignin({ store: createD1PlayerSignin(env.DB), ... })`. The ADMIN signs in on a
   route of its own (`/api/admin-signin`, see "The admin's sign-in"): a call on the player's paths with `scope: "admin"` (the old admin call) is refused. Everything
   that needs the player reads `signin.player(request)` or `signin.session(request)` (the shop, `/api/me`, the friends list); never an address from a body. A
@@ -270,7 +270,7 @@ It comes from the package too (`@nano133/nanoterra/admin-signin`, since 0.11.0):
   there and only about `RECEIVE_ADDRESS`; the login is `via: "nanoterra-admin"`, a word only the package writes. A PLAYER's sign-in from Nanoterra
   (`via: "nanoterra"`) never opens `/admin`. Both come back to `/nanoterra/callback`, so `src/worker/index.ts` asks `adminSigninOf(env).handle(req)`
   BEFORE `nanoterraConnect`. `test/adminNanoterra.test.ts` pins both on the mounted Worker.
-- **NanChat stays off** (the package's default, `nanchat: false`): its text cannot name the admin. Do not turn it on.
+- **NanChat never opens the admin** (the package ignores `nanchat` since 0.39.0). Do not offer NanChat to players either.
 - The page (`src/client/admin.ts`) gives `mountAdmin` the package's `adminSignIn({ personCheck, passkeys, scheme, name, nanoterra })` and `adminSignOut()`
   (`/admin-signin/panel`), the card `cards: [ownerPasskeys({ scheme, name })]` (Settings, the "Passkeys" fold), and `header: { name: CONFIG.name }` (the panel's
   header). The panel's sheet (`/admin/style.css`) styles the sign-in: the page does not import `/admin-signin/style.css` (the player sheet's). `scheme` and `name` are the player sheet's own (`SCHEME`, `CONFIG.name`): never another scheme.
@@ -300,7 +300,7 @@ the risk first, then change it only with tests in `test/` that show the new rule
    signature that `/admin` started on `/api/admin-signin`, or by a passkey the owner's wallet linked; the game's is `session`): the guard reads only the admin cookie, so a login made for
    the game (a wallet, or Nanoterra) can never open `/admin`, and an admin login is not a player. Keep it that way.
 6. **Sign-in** (the player's: the package's `@nano133/nanoterra/player-signin`; the admin's: the package's `@nano133/nanoterra/admin-signin`; both check signatures with
-   `@nano133/signin`): players sign in with a passkey, Berry Wallet, NanChat or Nautilus. The signed text names the game's domain; only the browser that
+   `@nano133/signin`): players sign in with a passkey, Berry Wallet or Nautilus. The signed text names the game's domain; only the browser that
    started a sign-in gets the session; one session per sign-in. The player's sign-in never makes an admin login, and it never reads, delivers or deletes
    an admin row (`scope = 'admin'`); the admin's never reads one of a player. Whichever wallet signs, only `RECEIVE_ADDRESS` opens
    `/admin`. **The passkey scheme** (`src/shared/scheme.ts`) is frozen after the first player (see "The shop and the player's sign-in"). **The admin's wallet text names the admin** (Berry: the `uri` is `/admin`, with no query: Berry Wallet refused `/admin?from=US` on a device test, 2026-10-27; Nautilus: the label is `ADMIN of <host> sign-in <code> from <country>`), an admin
@@ -308,8 +308,7 @@ the risk first, then change it only with tests in `test/` that show the new rule
    request's `scope` column (migration 0006, written when it starts; each sign-in reads only its own scope's rows: a request started for one scope can never make a login in the other,
    whatever the browser presents; a starter cookie that is not 64 hex characters is no starter); the admin's `session` also checks the row's scope. `test/adminSignin.test.ts` pins that a game signature never opens `/admin` and an admin one never makes a
    game session. Do not change any of it without that test. The admin's sign-in list keeps only a time, a two-letter country and a short browser name (the package's `shortBrowser`): never an
-   address, an IP or a browser text. NanChat's answers all come through its relay server, so their limits are totals and per
-   sign-in, never per visitor.
+   address, an IP or a browser text.
 7. **Security headers and CORS** (`src/shared/security.ts`, `src/worker/http.ts`): a strict Content
    Security Policy; calls that change something must come from the game's own pages. Do not loosen
    them to make a feature work: find another way.
@@ -344,9 +343,9 @@ the risk first, then change it only with tests in `test/` that show the new rule
 - Prices: the median of CoinGecko, Kraken and KuCoin (no keys). CoinGecko's terms ask for "Powered by
   CoinGecko" on the pay screen: keep it.
 - Workers Free allows 10 ms of CPU per request. One signature check takes about 0.4 ms (Berry Wallet,
-  Nautilus) or 2 ms (NanChat); `src/worker/warm.ts` moves each kind's first-use cost to the Worker's
+  Nautilus); `src/worker/warm.ts` moves each kind's first-use cost to the Worker's
   start-up. `npm run bench:signin` measures it.
-- The Nautilus app and NanChat's relay server post to `/api/signin/nautilus` and `/api/signin/nanchat`.
-  If a firewall rule (for example Bot Fight Mode) stands in front of the game, it must let them through.
+- The Nautilus app posts to `/api/signin/nautilus`.
+  If a firewall rule (for example Bot Fight Mode) stands in front of the game, it must let it through.
 - `/nano-game.json` is the listing for Nano Island. It never lists looks or prices.
 - `window.__gemIsland.snapshot()` gives the game's state to automated browser checks (the place `x`, `y`, `z`, the camera's `yaw` and `pitch`, the `pixelRatio`).

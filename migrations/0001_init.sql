@@ -19,7 +19,7 @@ CREATE TABLE orders (
   hash TEXT UNIQUE,                  -- the paying send block: one payment pays one order, once
   payer TEXT,                        -- the account that sent it
   paid_at INTEGER,                   -- when the node first saw that send
-  visitor TEXT                       -- a keyed hash of the buyer's IP address (limits, never the address)
+  visitor TEXT                       -- NULL: the kit writes none since 0.39.0 (an older order's hash of the buyer's IP address goes after a day)
 );
 CREATE INDEX orders_by_status ON orders (status, expires_at);
 CREATE INDEX orders_by_player ON orders (player, look_id, status);

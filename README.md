@@ -13,7 +13,7 @@ straight to your own wallet. You change the game with your AI assistant.
 - **Fair looks.** Every look shows its price. Nothing is random, and there are no loot boxes. A look
   never changes a score.
 - **Sign in without a password.** A passkey (Face ID, Touch ID or the device PIN, on your own domain) or a Nano wallet app (Berry
-  Wallet, NanChat, Nautilus).
+  Wallet, Nautilus).
 - **Phones first.** A thumbstick on the left, camera on the right. Keyboard and mouse on a computer. A game controller works on
   both.
 - **Options and emotes.** An Options key (camera speed, the stick's side, less motion, quality, the Jump key) and Nano Island's
@@ -115,7 +115,7 @@ model takes a Critter's tail and a Bee's wings off under it.
 Your wallet opens `/admin` (and, after that, any passkey you link to it: see "Passkeys" below), and **what the wallet signs says so**, so that a link sent to you by a stranger does not look like any sign-in:
 Berry Wallet signs the page it signs in to (`URI: https://your-game/admin`: the path names the admin, and there is no query because Berry refuses one) and Nautilus signs a label
 (`ADMIN of your-game sign-in ABCD-EFGH from US`, with a line that says when it started and "If you did not start this, do not sign"). **If you are asked to sign in to the admin and you did
-not start it yourself, do not sign.** An admin sign-in request lives 2 minutes and works once. NanChat is not offered for the admin (it cannot name the admin in what it signs).
+not start it yourself, do not sign.** An admin sign-in request lives 2 minutes and works once.
 
 The admin's sign-in is the package's ([`@nano133/nanoterra/admin-signin`](https://www.npmjs.com/package/@nano133/nanoterra)), on its own route `/api/admin-signin` (`/start`,
 `/nano/:id` for Berry Wallet, `/nautilus?id=` for Nautilus, `/check`, `/signout`), with its own cookie `admin` (one day). The players sign in on `/api/signin` with the cookie
@@ -319,7 +319,7 @@ of the player may still be paid) and the friends list's `forget(address)` from i
 
 ## How a sale works
 
-1. A player signs in: a passkey, or Berry Wallet, NanChat or Nautilus, signs a short message (no password, no
+1. A player signs in: a passkey, or Berry Wallet or Nautilus, signs a short message (no password, no
    payment).
 2. The player picks a look. The game turns its US dollar price into XNO with public price feeds and
    asks for a **clean amount** with at most 4 decimals (for example `0.2778 XNO`). While another order

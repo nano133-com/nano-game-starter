@@ -3,7 +3,7 @@
 
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type { Env } from "../src/worker/env";
-import { SESSION_DAYS, WAYS } from "@nano133/nanoterra/player-signin";
+import { DEFAULT_WAYS, SESSION_DAYS } from "@nano133/nanoterra/player-signin";
 import { ADMIN_SESSION_MS } from "@nano133/nanoterra/admin-signin";
 import { adminSigninOf } from "../src/worker/admin";
 import { playerSignin } from "../src/worker/player";
@@ -52,7 +52,7 @@ describe("the admin login", () => {
   });
 
   it("a login made for the game never opens /admin, even the owner's own wallet login", async () => {
-    for (const way of WAYS) {
+    for (const way of DEFAULT_WAYS) {
       const creatorAsPlayer = await signedInWith(env, way, owner, "play");
       expect((await creatorAsPlayer.call(env, "/api/me")).body).toMatchObject({ address: owner.address });
       expect((await creatorAsPlayer.call(env, "/api/admin/summary")).status).toBe(401);
@@ -81,7 +81,7 @@ describe("the admin login", () => {
     const browser = await signedInWith(env, "berry", player, "play");
     await signedInWith(env, "berry", owner, "admin", browser);
     const adminToken = browser.jar.get("admin");
-    await signedInWith(env, "nanchat", testAccount(), "play", browser);
+    await signedInWith(env, "nautilus", testAccount(), "play", browser);
     expect(browser.jar.get("admin")).toBe(adminToken);
     expect((await browser.call(env, "/api/admin/summary")).status).toBe(200);
   });

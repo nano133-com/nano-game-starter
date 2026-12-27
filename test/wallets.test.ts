@@ -1,4 +1,4 @@
-// Sign in with Nautilus and NanChat through the game's own API routes, beside Berry Wallet, with keys made in this
+// Sign in with Nautilus through the game's own API routes, beside Berry Wallet (NanChat is not offered), with keys made in this
 // test. A valid signature signs in the browser that started the request, once; anything else is refused. Whichever
 // wallet signs, only the creator's own address (RECEIVE_ADDRESS) opens /admin. The player's rules are the package's
 // (@nano133/nanoterra/player-signin): this file pins the game's wiring (the routes, the D1 limits) and the admin's own wallets.
@@ -7,7 +7,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { EXAMPLE_ADDRESS, type Env } from "../src/worker/env";
 import { WAYS } from "@nano133/nanoterra/player-signin";
 import { Browser, ORIGIN, signedInWith, walletAnswer, walletCall } from "./api";
-import { makeDb, nanauthOf, nanchatAnswer, nanoauthItem, nautilusAnswer, testAccount } from "./helpers";
+import { makeDb, nanchatAnswer, nanoauthItem, nautilusAnswer, testAccount } from "./helpers";
 
 let env: Env;
 let close: () => Promise<void>;
@@ -23,7 +23,7 @@ afterAll(() => close());
 // Each test starts with fresh rate-limit counters (they are kept per visitor in D1).
 beforeEach(async () => void (await env.DB.prepare("DELETE FROM hits").run()));
 
-async function begin(way: "nautilus" | "nanchat", e = env) {
+async function begin(way: "nautilus", e = env) {
   const browser = new Browser();
   const start = await browser.call(e, "/api/signin/start", { body: { way } });
   expect(start.status).toBe(200);
@@ -77,46 +77,13 @@ describe("Sign in with Nautilus", () => {
   });
 });
 
-describe("Sign in with NanChat", () => {
-  it("a valid answer signs in the browser that started it, with a new session, once", async () => {
-    const { browser, id, link } = await begin("nanchat");
-    expect(link.startsWith("https://nanchat.com/?uri=nanauth://sign?message=")).toBe(true);
-    const { message, url } = nanauthOf(link);
-    expect(message).toMatch(/^Login to game\.test nonce: [0-9a-f]{32}$/);
-    expect(url).toBe(`${ORIGIN}/api/signin/nanchat`);
-
-    const answer = await walletCall(env, "/api/signin/nanchat", nanchatAnswer(message, player));
-    expect(answer.status).toBe(200);
-    expect(answer.body).toMatchObject({ ok: true });
-    expect(answer.body.message).toMatch(/^Signed in to game\.test, in the browser that showed this request\./);
-
-    expect((await check(browser, id, "nanchat")).body).toEqual({ status: "signedin", address: player.address });
-    expect((await browser.call(env, "/api/me")).body).toMatchObject({ address: player.address, admin: false });
-    expect((await check(browser, id, "nanchat")).body).toEqual({ status: "used" });
-    expect((await check(new Browser(), id, "nanchat")).body).toEqual({ status: "elsewhere" });
-  });
-
-  it("an invalid answer is refused (its words start NOT signed in) and signs nobody in", async () => {
-    const { browser, id, link } = await begin("nanchat");
-    const { message } = nanauthOf(link);
-    const forged = { ...nanchatAnswer(message, forger), account: player.address };
-    const answer = await walletCall(env, "/api/signin/nanchat", forged);
-    expect(answer).toEqual({ status: 200, body: { ok: false, error: "NOT signed in: the signature does not match this wallet." } });
-    // A text for another site is not a sign-in to this game.
-    const elsewhere = await walletCall(env, "/api/signin/nanchat", nanchatAnswer(message.replace("game.test", "evil.test"), player));
-    expect(elsewhere.body).toEqual({ ok: false, error: "NOT signed in: the signed text is not a sign-in to game.test." });
-    expect((await check(browser, id, "nanchat")).body).toEqual({ status: "waiting" });
-    expect((await browser.call(env, "/api/me")).body.address).toBeNull();
-  });
-
-  it("takes at most 5 tries for one sign-in (NanChat's answers all come from one relay, so the limit is per nonce)", async () => {
-    const { browser, id, link } = await begin("nanchat");
-    const { message } = nanauthOf(link);
-    const forged = { ...nanchatAnswer(message, forger), account: player.address };
-    for (let i = 0; i < 5; i++) expect((await walletCall(env, "/api/signin/nanchat", forged)).body.error).toMatch(/does not match/);
-    const sixth = await walletCall(env, "/api/signin/nanchat", nanchatAnswer(message, player));
-    expect(sixth.body).toEqual({ ok: false, error: "NOT signed in: too many tries for this sign-in. Start again on game.test." });
-    expect((await check(browser, id, "nanchat")).body).toEqual({ status: "waiting" });
+describe("NanChat", () => {
+  it("is not offered: the game refuses to start a NanChat sign-in, and its answer route takes nothing", async () => {
+    const start = await new Browser().call(env, "/api/signin/start", { body: { way: "nanchat" } });
+    expect(start.status).toBe(400);
+    const answer = await walletCall(env, "/api/signin/nanchat", nanchatAnswer(`Login to game.test nonce: ${"a".repeat(32)}`, player));
+    // No wallet route any more: a post with no Origin is refused like any other call that is not from the game's page.
+    expect(answer.status).toBe(403);
   });
 });
 

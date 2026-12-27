@@ -76,11 +76,11 @@ describe("what the wallet signs for the admin", () => {
     expect(g.message).toBe("Sign in to game.test. No payment: your wallet only signs this request.");
   });
 
-  it("NanChat cannot name the admin, so it does not open the admin: the server refuses it for the admin and still offers it for the game", async () => {
+  it("NanChat cannot name the admin, so it does not open the admin: the server refuses it for the admin, and the game does not offer it either", async () => {
     const a = await start(new Browser(), "nanchat", "admin");
     expect(a.status).toBe(400);
     expect(a.body.error).toMatch(/NanChat cannot open the admin/);
-    expect((await start(new Browser(), "nanchat", "play")).status).toBe(200);
+    expect((await start(new Browser(), "nanchat", "play")).status).toBe(400);
     expect(await sessionCount()).toBe(0);
   });
 });
