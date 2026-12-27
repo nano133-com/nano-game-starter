@@ -270,7 +270,7 @@ It comes from the package too (`@nano133/nanoterra/admin-signin`, since 0.11.0):
   there and only about `RECEIVE_ADDRESS`; the login is `via: "nanoterra-admin"`, a word only the package writes. A PLAYER's sign-in from Nanoterra
   (`via: "nanoterra"`) never opens `/admin`. Both come back to `/nanoterra/callback`, so `src/worker/index.ts` asks `adminSigninOf(env).handle(req)`
   BEFORE `nanoterraConnect`. `test/adminNanoterra.test.ts` pins both on the mounted Worker.
-- **NanChat never opens the admin** (the package ignores `nanchat` since 0.39.0). Do not offer NanChat to players either.
+- **Nobody signs in with NanChat**, on `/admin` or in the game: the package refuses it (since 0.39.1). Do not add it.
 - The page (`src/client/admin.ts`) gives `mountAdmin` the package's `adminSignIn({ personCheck, passkeys, scheme, name, nanoterra })` and `adminSignOut()`
   (`/admin-signin/panel`), the card `cards: [ownerPasskeys({ scheme, name })]` (Settings, the "Passkeys" fold), and `header: { name: CONFIG.name }` (the panel's
   header). The panel's sheet (`/admin/style.css`) styles the sign-in: the page does not import `/admin-signin/style.css` (the player sheet's). `scheme` and `name` are the player sheet's own (`SCHEME`, `CONFIG.name`): never another scheme.

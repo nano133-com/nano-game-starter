@@ -76,8 +76,8 @@ export async function handleApi(req: Request, env: Env, now = Date.now()): Promi
   // The PLAYER's sign-in (the package's: a passkey or a wallet app), on /api/signin and /api/signout.
   const signin = playerSignin(env, now);
 
-  // The wallet apps' routes: no cookie and no Origin (an app, or NanChat's relay server, posts them: not a browser page). The player's sign-in answers them.
-  const walletPath = /^\/api\/signin\/nano\/[0-9a-f]{32}$/.test(path) || path === "/api/signin/nautilus" || path === "/api/signin/nanchat";
+  // The wallet apps' routes: no cookie and no Origin (an app posts them: not a browser page). The player's sign-in answers them.
+  const walletPath = /^\/api\/signin\/nano\/[0-9a-f]{32}$/.test(path) || path === "/api/signin/nautilus";
   if (walletPath) {
     const answer = await signin.handle(req);
     if (answer) return answer;
@@ -152,7 +152,7 @@ export async function handleApi(req: Request, env: Env, now = Date.now()): Promi
  * and sign-in rows past 30 days are the admin sign-in's `clean()`.) Orders stay: they are the creator's sales record.
  */
 async function cleanUp(db: D1Database, now: number) {
-  // Every D1 counter (new orders, sign-in starts, NanChat's totals, Nanoterra's once-only keys) counts in 10-minute windows.
+  // Every D1 counter (new orders, sign-in starts, Nanoterra's once-only keys) counts in 10-minute windows.
   await db.prepare("DELETE FROM hits WHERE win < ?").bind(Math.floor((now - 86_400_000) / SHOP_LIMITS.order.windowMs)).run();
 }
 

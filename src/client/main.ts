@@ -348,7 +348,7 @@ function dress() {
   game.wear(wornLook());
 }
 
-// The player's sign-in: the package's sheet (a passkey, or Berry Wallet, NanChat or Nautilus). On a preview address (*.workers.dev) it offers no
+// The player's sign-in: the package's sheet (a passkey, or Berry Wallet or Nautilus). On a preview address (*.workers.dev) it offers no
 // passkey: a passkey belongs to one domain for good, and the game moves to its own. The passkey's account comes from the FROZEN scheme
 // (src/shared/scheme.ts). The sheet opens from the account key and from the shop's Buy.
 const signinSheet = mountPlayerSignin($("app"), {

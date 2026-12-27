@@ -1,11 +1,11 @@
 // npm run bench:signin — times one Sign in with Nano check of each way (Berry Wallet's nano-signin-v1, Nautilus,
-// NanChat, a purse) inside workerd, the runtime of Cloudflare Workers, on this computer. Workers Free allows 10 ms
+// a purse) inside workerd, the runtime of Cloudflare Workers, on this computer. Workers Free allows 10 ms
 // of CPU per request. It starts the bench Worker (bench/wrangler.jsonc) on 127.0.0.1:8793, runs the jobs and stops
 // it again. The keys are made from fixed test texts: nobody's wallet. No network beyond this computer.
 //
 //   npm run bench:signin                  the first check of a fresh Worker is Berry Wallet's
-//   npm run bench:signin -- nanchat       ... is NanChat's (or nautilus, purse)
-//   npm run bench:signin -- warm nanchat  the same, with the starter's start-up warm-up (src/worker/warm.ts)
+//   npm run bench:signin -- nautilus      ... is Nautilus's (or purse)
+//   npm run bench:signin -- warm purse    the same, with the starter's start-up warm-up (src/worker/warm.ts)
 
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -32,21 +32,18 @@ const site = nanoWeb.wallet.legacyAccounts(createHash("sha256").update("nano-gam
 const label = "game.example sign-in ABCD-EFGH";
 const formatted = `${Math.floor(NOW / 1000)}:${label}:${site}`;
 const nautilusBody = { account: account.address, signature: Buffer.from(nanoEd.sign(Buffer.from(formatted, "utf8"), Buffer.from(account.privateKey, "hex"))).toString("hex").toUpperCase(), signed: Buffer.from(formatted, "utf8").toString("hex"), formatted, message: "x", label };
-const nonce = "0123456789abcdef".repeat(2);
-const nanchatText = `Login to game.example nonce: ${nonce}`;
-const nanchatBody = { account: account.address, signature: nanoWeb.tools.sign(account.privateKey, `Signed Message: ${nanchatText}`), message: nanchatText };
 const purse = { address: account.address, at: NOW, signature: nanoWeb.tools.sign(account.privateKey, Buffer.from(signinMessage("game.example", account.address, NOW), "utf8").toString("hex")) };
 
 const median = (xs) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)];
 async function job(n, way = "berry") {
   const t0 = performance.now();
-  const res = await fetch(URL_, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ n, way, berry, purse, nautilus: { body: nautilusBody, site, label }, nanchat: { body: nanchatBody, nonce } }) });
+  const res = await fetch(URL_, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ n, way, berry, purse, nautilus: { body: nautilusBody, site, label } }) });
   const out = await res.json();
   if (out.ok !== n) throw new Error(`a check failed: ${JSON.stringify(out)}`);
   return { wallMs: performance.now() - t0, insideMs: out.insideMs };
 }
 
-const WAYS = ["berry", "nautilus", "nanchat", "purse"];
+const WAYS = ["berry", "nautilus", "purse"];
 const CONFIG = process.argv.includes("warm") ? "bench/wrangler.warm.jsonc" : "bench/wrangler.jsonc";
 const COLD = WAYS.find((w) => process.argv.includes(w)) ?? "berry";
 const worker = spawn("npx", ["wrangler", "dev", "-c", CONFIG, "--ip", "127.0.0.1", "--port", String(PORT)], { detached: true, stdio: ["ignore", "pipe", "pipe"], env: { ...process.env, WRANGLER_SEND_METRICS: "false" } });
