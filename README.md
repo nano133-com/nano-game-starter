@@ -377,8 +377,22 @@ npm run dev                       # http://localhost:8787
 npm run check                     # types, tests and build
 ```
 
+You need Node 22.19 or newer.
+
 The tests use a fake Nano node and keys made in the test: no network and no money. Sign in from Nanoterra stays off on your computer
 (no `NANOTERRA_SECRET` in `.dev.vars`): see "Sign in from Nanoterra".
+
+## Moving to new tool versions
+
+A game made from an older copy of this starter does not get new tool versions by itself. Vite 8.3.0 to 8.3.6 has a
+critical fault in its development server ([GHSA-p4f5-76q4-ffq7](https://github.com/advisories/GHSA-p4f5-76q4-ffq7)). In your game's folder, run this line, then
+`npm run check`, then deploy:
+
+```sh
+npm install -D --save-exact vite@8.3.8 wrangler@4.177.0 miniflare@5.20261217.1 @cloudflare/workers-types@5.20261217.1
+```
+
+Wrangler 4.177.0 needs Node 22.19 or newer.
 
 ## Moving to a new kit version
 
