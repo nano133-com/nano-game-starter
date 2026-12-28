@@ -3,6 +3,7 @@
 
 import { freePlayOn, signinOn, type GameSettings } from "@nano133/nanoterra/admin";
 import { checkPlays, paidRoundsOn, type Play } from "@nano133/nanoterra/looks";
+import { withNanoterraPair } from "@nano133/nanoterra/connect/worker";
 import { SHOP_LIMITS } from "@nano133/nanoterra/shop/worker";
 import looks from "../../looks.json" with { type: "json" };
 import plays from "../../plays.json" with { type: "json" };
@@ -14,7 +15,7 @@ import { adminHandler, adminSigninOf, settingsOf } from "./admin";
 import { FRIENDS_BASE, friendsHandler } from "./friends";
 import { receiveAddress, type Env } from "./env";
 import { fail, json, sameOrigin, secure, visitorIp } from "./http";
-import { nanoterraConnect, playerOf } from "./nanoterra";
+import { nanoterraConnect, nanoterraConnectGame, playerOf } from "./nanoterra";
 import { playerSignin, shopOf } from "./player";
 import { LIMITS, memoryLimit } from "./ratelimit";
 import { warm } from "./warm";
@@ -56,6 +57,8 @@ export async function handleApi(req: Request, env: Env, now = Date.now()): Promi
   const db = env.DB;
   const ip = visitorIp(req);
   const method = req.method;
+  // The routes that read the Nanoterra pair get it here: set by hand, or the one that "Connect my game" stored.
+  if (path === "/api/config" || path.startsWith("/api/admin")) env = await withNanoterraPair(env);
 
   if (method === "OPTIONS") {
     // The admin never answers a preflight: for a path of /api/admin the package's guard answers (401 or 403 for a visitor, 405 for the owner), with no CORS header.
@@ -167,7 +170,9 @@ export default {
       // Sign in from Nanoterra: the package's four routes (src/worker/nanoterra.ts), with their own policy on every page. The switch of /admin is theirs too.
       if (path.startsWith("/nanoterra/")) {
         // The ADMIN's "Continue with Nanoterra" first: it comes back to the same callback, and takes only a sign-in that /admin started in this browser.
-        const answer = (await adminSigninOf(env).handle(req)) ?? (await nanoterraConnect(env).handle(req));
+        const paired = await withNanoterraPair(env);
+        // "Connect my game" (GET /nanoterra/connect) is between them: it is neither one's path.
+        const answer = (await adminSigninOf(paired).handle(req)) ?? (await nanoterraConnectGame(paired).handle(req)) ?? (await nanoterraConnect(paired).handle(req));
         if (answer) return secure(answer, false);
       }
       if (path.startsWith("/api/")) return secure(await handleApi(req, env), true);

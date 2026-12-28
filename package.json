@@ -33,12 +33,12 @@
         "description": "Optional. Leave `none` for now. Later, the public site key of a free [Cloudflare Turnstile](https://dash.cloudflare.com/?to=/:account/turnstile) widget for your game's address, with its secret `TURNSTILE_SECRET` (README, step 4)."
       },
       "NANOTERRA_CLIENT_ID": {
-        "description": "Optional. Leave `none` for now. Later, the client id that Nanoterra gives your game, with its secret `NANOTERRA_SECRET` (README, \"Sign in from Nanoterra\")."
+        "description": "Optional. Leave `none`: \"Connect my game\" on nanoterra.party sets up sign-in with nothing to copy. Or, by hand, the client id that Nanoterra gives your game, with its secret `NANOTERRA_SECRET` (README, \"Sign in from Nanoterra\")."
       }
     }
   },
   "dependencies": {
-    "@nano133/nanoterra": "^0.40.1",
+    "@nano133/nanoterra": "^0.41.0",
     "@nano133/signin": "^0.5.4",
     "three": "0.186.1"
   },

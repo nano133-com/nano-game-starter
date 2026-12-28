@@ -179,7 +179,12 @@ character is refused**, and the answer from nanoterra.party is read up to 32 KB.
 The secret never goes to a page. (The one-time code is in the address of the callback request, so your Worker's request log may hold it.
 It is already used by then: it works once.)
 
-To switch it on:
+**The short way: Connect my game** (kit 0.41.0). After your game is online and sent, press **Connect my game** on
+[nanoterra.party/launch](https://nanoterra.party/launch). Your game makes its own secret, keeps it in its database (D1)
+and sends Nanoterra only a hash of it. You copy nothing, and you need no terminal. Press it again to make a new secret.
+`/admin` then offers "Continue with Nanoterra" too (above).
+
+To switch it on by hand instead (what is set by hand wins):
 
 1. In Nanoterra's launch page ([nanoterra.party/launch](https://nanoterra.party/launch), step 6, after your game is sent), press **Make my secret**. It
    shows the client id and the secret **once**. Save them now: Nanoterra keeps only a one-way code.
@@ -452,6 +457,10 @@ Move the kit with `npm install @nano133/nanoterra@<version>`, then run `npm run 
   `listenPad` starts it. Follow the starter: `src/client/game/controls.ts` (the sticks and Jump), `padBinding` in `src/client/options.ts`, and in
   `src/client/main.ts` "a controller", `game.controls.onPad` and each `sheetOpened` (the start card, the Paused card, the end card; the account sheet's
   is in `src/client/ui/sheet.ts`). It brings 0.29.1 too: Up and Down in a sheet go to the next row first.
+
+- **0.41.0 (Connect my game):** one press on Launch my game gives your game its client id and secret. To take it in an
+  older copy: in `src/worker/index.ts` call `withNanoterraPair(env)` for `/nanoterra/`, `/api/admin*` and `/api/config`,
+  and add `nanoterraConnectGame` (`src/worker/nanoterra.ts`) under `/nanoterra/`. A secret set by hand works as before.
 
 ## Files you will change
 

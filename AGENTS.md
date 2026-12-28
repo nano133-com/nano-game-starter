@@ -25,7 +25,7 @@ creator's address. The Worker holds **no key**: it only reads the Nano ledger to
 | `src/worker/` | The server. See "Never change". The shop and the player's sign-in are the package's: `src/worker/player.ts` only sets them up on this game's tables and settings. The admin's sign-in is the package's too: `src/worker/admin.ts` sets it up. |
 | `src/shared/scheme.ts` | The FROZEN passkey scheme of this game (see "The shop and the player's sign-in"). Set your domain in it once, before the first player; never change it after. |
 | `src/shared/` | Code for both sides: looks (`looks.ts`, with the rules in `@nano133/nanoterra/looks`), config, the passkey scheme, security headers. |
-| `src/worker/nanoterra.ts` | Sign in from Nanoterra: the package's part (`@nano133/nanoterra/connect/worker`, the four routes under `/nanoterra/`). The file gives it only what is this game's own: its session, the session here for a press, the `nanoterra_players` row and the switch of `/admin`. See "Never change", 9. |
+| `src/worker/nanoterra.ts` | Sign in from Nanoterra: the package's part (`@nano133/nanoterra/connect/worker`, the four routes under `/nanoterra/`). The file gives it only what is this game's own: its session, the session here for a press, the `nanoterra_players` row, the switch of `/admin` and "Connect my game". See "Never change", 9. |
 | `src/worker/friends.ts` | The game's own friends list (the admin's friends setting `"own"`): the package's handler (`@nano133/nanoterra/friends`) at `/api/friends` on the D1 tables of `migrations/0007_friends.sql`, with this game's directory of players (a Nanoterra username or a short address; never a full address to the browser). See "The friends list" below. |
 | `migrations/` | The database tables. Add a new numbered file; never edit an applied one. |
 | `test/` | Tests for the policy's frames (`headers.test.ts`), money, records and sign-in. |
@@ -323,6 +323,9 @@ the risk first, then change it only with tests in `test/` that show the new rule
    - **The client id** (`NANOTERRA_CLIENT_ID`, a setting) and **the secret** (`NANOTERRA_SECRET`, a secret: see 8). The secret is exactly what
      Launch showed (`ns_` and 43 characters): the package answers "set up wrong" (500) for any other text, and "not set up" (503) for none.
      Never put a placeholder there, and never turn on the package's `localDevSecret` in this game. A test uses `connectTestSecret()`.
+     Or "Connect my game" gives the game both, and it keeps them in D1 (`meta`, row `nanoterra-pair`); what is set by hand
+     wins. `withNanoterraPair` (`src/worker/index.ts`) comes before anything that reads the two settings. Never print or
+     show that row, and never log `env` after that call.
    - **`signIn`**: the player's session for the address that Nanoterra proved, made by the package's player sign-in with the word `"nanoterra"`.
      That session NEVER opens `/admin` (the admin's own sign-in does): never make an admin login there.
    - **`session`** (the session in this browser, so a press can skip the screen), **`keep`** (the `nanoterra_players` row, the only place

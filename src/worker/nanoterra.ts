@@ -4,13 +4,15 @@
 // what is this game's own: the player's session (the package's player sign-in, with the word "nanoterra", so it never opens /admin), the session
 // here for a press, the row of what Nanoterra said, the switch of /admin and the screens' stylesheets. createWorkerConnect reads
 // NANOTERRA_CLIENT_ID and NANOTERRA_SECRET (and, for a stand-in on this computer only, NANOTERRA_ORIGIN) from env; "works once" is D1's `hits`.
+// The pair is set by hand (wrangler.jsonc and the secret), or "Connect my game" on nanoterra.party gives it to the game, which keeps it in D1:
+// index.ts reads it with withNanoterraPair before anything reads those two.
 // The secret stays in the Worker: never put it in a page, a log or a message.
 
 import { signinOn } from "@nano133/nanoterra/admin";
 import { packedOf, type Connect, type Look, type PackedRecord, type Player } from "@nano133/nanoterra/connect";
-import { createWorkerConnect } from "@nano133/nanoterra/connect/worker";
+import { createWorkerConnect, createWorkerConnectGame } from "@nano133/nanoterra/connect/worker";
 import { settingsOf } from "./admin";
-import type { Env } from "./env";
+import { receiveAddress, type Env } from "./env";
 import { playerSignin } from "./player";
 
 /**
@@ -18,6 +20,14 @@ import { playerSignin } from "./player";
  * own tokens (public/nanoterra.css).
  */
 export const NANOTERRA_STYLESHEETS = ["/nanoterra-kit.css", "/nanoterra.css"];
+
+/**
+ * "Connect my game" (GET /nanoterra/connect, which Nanoterra calls after the creator's press): `handle(request)` gives null for any other path.
+ * `address` is the one the listing file names. The switch of /admin is this route's too.
+ */
+export function nanoterraConnectGame(env: Env, o: { fetch?: typeof fetch } = {}) {
+  return createWorkerConnectGame(env, { address: receiveAddress(env), enabled: async () => signinOn((await settingsOf(env)).signin), fetch: o.fetch });
+}
 
 /** The four routes (/nanoterra/start, /callback, /confirm, /cancel): `handle(request)` answers them and gives null for any other path. */
 export function nanoterraConnect(env: Env, o: { now?: number; fetch?: typeof fetch } = {}): Connect {
