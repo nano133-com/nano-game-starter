@@ -323,7 +323,7 @@ the risk first, then change it only with tests in `test/` that show the new rule
    - **The client id** (`NANOTERRA_CLIENT_ID`, a setting) and **the secret** (`NANOTERRA_SECRET`, a secret: see 8). The secret is exactly what
      Launch showed (`ns_` and 43 characters): the package answers "set up wrong" (500) for any other text, and "not set up" (503) for none.
      Never put a placeholder there, and never turn on the package's `localDevSecret` in this game. A test uses `connectTestSecret()`.
-     Or "Connect my game" gives the game both, and it keeps them in D1 (`meta`, row `nanoterra-pair`); what is set by hand
+     Or "Connect my game" gives the game both, and it keeps them in D1 (`meta`, row `nanoterra-pair`); a secret set by hand
      wins. `withNanoterraPair` (`src/worker/index.ts`) comes before anything that reads the two settings. Never print or
      show that row, and never log `env` after that call.
    - **`signIn`**: the player's session for the address that Nanoterra proved, made by the package's player sign-in with the word `"nanoterra"`.

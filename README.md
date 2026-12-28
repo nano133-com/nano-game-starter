@@ -184,7 +184,7 @@ It is already used by then: it works once.)
 and sends Nanoterra only a hash of it. You copy nothing, and you need no terminal. Press it again to make a new secret.
 `/admin` then offers "Continue with Nanoterra" too (above).
 
-To switch it on by hand instead (what is set by hand wins):
+To switch it on by hand instead (a secret set by hand wins):
 
 1. In Nanoterra's launch page ([nanoterra.party/launch](https://nanoterra.party/launch), step 6, after your game is sent), press **Make my secret**. It
    shows the client id and the secret **once**. Save them now: Nanoterra keeps only a one-way code.
