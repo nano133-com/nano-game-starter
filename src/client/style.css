@@ -147,6 +147,24 @@ html[data-n133-input="pad"] .btn:focus {
   pointer-events: auto;
 }
 
+/* The start card lies over the whole screen and comes after the bar in index.html: without this its tint takes the presses
+   meant for the bar's keys (options, friends, Looks, Sign in). Until the game is ready they stay under the tint. */
+html[data-boot="ready"] .hud:has(~ #start:not([hidden])) {
+  z-index: 1;
+}
+
+/* Before Play there is no score and no time to show, and a phone needs the room for the keys. */
+.hud:has(~ #start:not([hidden])) :is(.score, .time) {
+  display: none;
+}
+
+/* On a phone the start card stays under the bar, which may take two rows. */
+@media (max-width: 480px) {
+  #start {
+    padding-top: calc(max(10px, env(safe-area-inset-top)) + 112px);
+  }
+}
+
 .hud-left,
 .hud-right {
   display: flex;
@@ -183,6 +201,7 @@ html[data-n133-input="pad"] .btn:focus {
 
 .test-flag {
   min-height: 32px;
+  white-space: nowrap;
   padding: 0 12px;
   background: var(--warn);
   color: #fff;
