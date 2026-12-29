@@ -38,7 +38,7 @@
     }
   },
   "dependencies": {
-    "@nano133/nanoterra": "^0.41.4",
+    "@nano133/nanoterra": "^0.41.5",
     "@nano133/signin": "^0.5.4",
     "three": "0.186.1"
   },
