@@ -16,7 +16,8 @@
     "check": "npm run typecheck && npm test && npm run build",
     "types": "wrangler types src/worker/env.d.ts --include-runtime false",
     "bench:signin": "node bench/run.mjs",
-    "compress:models": "node scripts/compress-models.mjs"
+    "compress:models": "node scripts/compress-models.mjs",
+    "pictures": "node scripts/pictures.mjs"
   },
   "cloudflare": {
     "bindings": {
@@ -54,6 +55,7 @@
     "meshoptimizer": "1.3.0",
     "miniflare": "5.20261217.1",
     "nanocurrency-web": "2.0.0",
+    "playwright-core": "1.66.1",
     "typescript": "5.9.3",
     "vite": "8.3.8",
     "vitest": "5.0.3",

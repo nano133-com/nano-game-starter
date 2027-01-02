@@ -31,8 +31,8 @@
 
   "vars": {
     // Your own Nano address (Berry Wallet: Receive, then Copy). Players pay you here, and only this
-    // address can open /admin. This example address belongs to nobody: while it stays, the game is in
-    // test mode and every pay screen says "TEST MODE: DO NOT PAY".
+    // address can open /admin. The address that starts nano_1111 is an example that belongs to nobody:
+    // while it is here, the game is in test mode and every pay screen says "TEST MODE: DO NOT PAY".
     "RECEIVE_ADDRESS": "nano_1111111111111111111111111111111111111111111111111111hifc8npp",
     // "on" keeps test mode even with your own address. "off" sells for real: set it when you are ready (README, step 6).
     "TEST_MODE": "on",
@@ -42,7 +42,7 @@
     // Optional: the client id that Nanoterra gives your game on its launch page (nanoterra.party/launch, step 6). With the
     // secret NANOTERRA_SECRET it lets a player who is signed in at Nanoterra arrive here signed in. `none` means not set.
     "NANOTERRA_CLIENT_ID": "none",
-    // Optional: your game's repository on GitHub, like "your-name/your-game". The Shelf screen in /admin then links to your looks.json. `none` means not set.
+    // Optional: your game's repository on GitHub, like "your-name/your-game". The Looks tab in /admin then links to your looks.json. `none` means not set.
     "GITHUB_REPO": "none"
   },
   // Secrets are never written here. Add them with `npx wrangler secret put <NAME>` or in the

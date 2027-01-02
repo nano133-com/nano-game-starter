@@ -21,7 +21,7 @@ creator's address. The Worker holds **no key**: it only reads the Nano ledger to
 | `src/client/options.ts` | The player's settings (`@nano133/nanoterra/options`): one store, kept in this browser (`n133-options:gem-island`), with the Options key and panel mounted in `main.ts`. See "The options menu" below. |
 | `src/client/ui/`, `src/client/style.css` | The account sheet and the look of the page. The Looks sheet, the pay sheet, the player's sign-in sheet and the admin's sign-in **are the package's** (see "The shop and the player's sign-in" and "The admin's sign-in"); `style.css` only gives them the game's colours. Change with care (see "Never change"). |
 | `public/` | Static files: `art/wide.jpg`, `art/tall.jpg`, `favicon.svg`, `nanoterra.css` (the game's colours for the Sign in from Nanoterra screens: see "Safe changes"), and `boot.js` (what the start card says when the game's files do not come: see "Slow networks"). |
-| `scripts/` | `compress-models.mjs` (`npm run compress:models`): see "Slow networks". |
+| `scripts/` | `compress-models.mjs` (`npm run compress:models`): see "Slow networks". `pictures.mjs` (`npm run pictures`, with `npm run dev` running): makes the two listing pictures in `public/art/` from the game with the computer's own Chrome or Edge. Change its `POSE` when a picture misses the game. |
 | `src/worker/` | The server. See "Never change". The shop and the player's sign-in are the package's: `src/worker/player.ts` only sets them up on this game's tables and settings. The admin's sign-in is the package's too: `src/worker/admin.ts` sets it up. |
 | `src/shared/scheme.ts` | The FROZEN passkey scheme of this game (see "The shop and the player's sign-in"). Set your domain in it once, before the first player; never change it after. |
 | `src/shared/` | Code for both sides: looks (`looks.ts`, with the rules in `@nano133/nanoterra/looks`), config, the passkey scheme, security headers. |
@@ -223,7 +223,7 @@ Both come from the package `@nano133/nanoterra` (since 0.9.0). The game does not
   `plays` and `onCredit` and two `shop.playKey`s. `startPaidRound` (`src/client/main.ts`) makes a NEW round id, posts `/api/plays/use`, and starts the
   round only after `{ used: true }`; a paid round never pauses. The tables are `migrations/0010_plays.sql` (the kit's `shop/d1-plays.sql`). A paid round
   buys one turn and nothing else: never a prize, a ticket, money, anything random or a better chance to win. Never change the defaults of Paid rounds (Settings), never
-  press the owner's confirmation, never turn test mode off, and never add a key or a send for money back (the admin lists it; the owner sends it by hand).
+  press the owner's confirmation, never turn test mode off by yourself (`ai/SELL.md` does it, after the creator's clear yes), and never add a key or a send for money back (the admin lists it; the owner sends it by hand).
   A pretend payment exists only in tests (`test/paid-round.test.ts`).
 - **The player's sign-in** (`@nano133/nanoterra/player-signin`): a passkey, or Berry Wallet or Nautilus, on `/api/signin/*` and `/api/signout`, with
   the session cookie `session`. `src/worker/player.ts` makes it with `createPlayerSignin({ store: createD1PlayerSignin(env.DB), ... })`. The ADMIN signs in on a
@@ -292,7 +292,8 @@ the risk first, then change it only with tests in `test/` that show the new rule
    paid or compared. Round prices up, never down.
 4. **Test mode** (the package's shop: its answer and its pay sheet; `RECEIVE_ADDRESS` and `TEST_MODE` in `wrangler.jsonc`): without a real address, or with
    `TEST_MODE` on, a pay screen shows **TEST MODE: DO NOT PAY**, no QR code, no address and no wallet
-   link. A payment to an address nobody holds the key for is lost for good.
+   link. A payment to an address nobody holds the key for is lost for good. Setting `TEST_MODE` to `off` to start selling
+   is the creator's choice (`ai/SELL.md`): it changes no rule and needs no new test.
 5. **The admin guard** (the package's `adminAccess`, used by the handler that `src/worker/admin.ts` makes; every `/api/admin/*` route is behind it, Game switches' too): only the
    creator's own `RECEIVE_ADDRESS`, signed in with Nano (or with a passkey that this wallet linked) within the last day, can read or change anything under `/api/admin`. **Do not copy the guard back into this repository and do not
    loosen it.** The part that is this game's own (the owner and the admin session) is in `src/worker/admin.ts`; `test/adminConformance.test.ts` runs the package's conformance suite

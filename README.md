@@ -28,7 +28,8 @@ straight to your own wallet. You change the game with your AI assistant.
 2. **Click "Deploy to Cloudflare"** (above). Sign in to GitHub and Cloudflare (both are free).
    Cloudflare copies this project into your GitHub account, makes the database, and puts the game
    online. On the setup page, paste your address into `RECEIVE_ADDRESS` and leave the other fields as they are
-   (step 4 adds the optional keys later).
+   (step 4 adds the optional keys later). The button writes your answers into `wrangler.jsonc` of your copy. Change
+   these settings there: a value that you change only in the Cloudflare dashboard is replaced at the next push.
 3. **Try it in test mode.** Open your game's address (`https://<name>.<you>.workers.dev`). Until you
    set `TEST_MODE` to `off` (step 6), every pay screen says **TEST MODE: DO NOT PAY**. Open `/admin` and sign in with
    the wallet that holds your address: only your own address can open it. The admin login is its own: you can be signed in to
@@ -37,15 +38,17 @@ straight to your own wallet. You change the game with your AI assistant.
 4. **Turn on the protections.** In the Cloudflare dashboard (Workers & Pages, your game, Settings,
    Variables and Secrets), add a Nano node API key as the secret `NODE_API_KEY` (for
    example [Nanswap Nodes](https://nanswap.com/nano-node); read the provider's terms first, because some free
-   keys are for personal use only), and the keys of a free
-   [Turnstile](https://dash.cloudflare.com/?to=/:account/turnstile) widget in `TURNSTILE_SITE_KEY` and the
-   secret `TURNSTILE_SECRET`. The admin page tells you what is still off. Without a key, the game checks
+   keys are for personal use only, and your game sells). Then make a free
+   [Turnstile](https://dash.cloudflare.com/?to=/:account/turnstile) widget: add its secret key there as the secret
+   `TURNSTILE_SECRET`, and write its site key (it is not a secret) into `TURNSTILE_SITE_KEY` in `wrangler.jsonc`.
+   The admin page tells you what is still off. Without a key, the game checks
    payments on public Nano nodes. Optional: also
    [stop an AI crawler that costs you money](#optional-stop-an-ai-crawler-that-costs-you-money).
 5. **Make it yours.** Open your copy on GitHub with your AI assistant (Claude Code, Codex, Cursor and
    others). Ask for a new level, new looks or new rules. It reads `AGENTS.md` first. Each change you
-   push to GitHub goes live by itself. A ready prompt is in `ai/PROMPT.md`.
-6. **Sell, and get listed.** Before your first player, put your game on its own domain and write that domain in
+   push to GitHub goes live by itself. A ready prompt is in `ai/PROMPT.md`: it also sets your game's name and makes
+   your two listing pictures from your game (`npm run pictures`).
+6. **Sell, and get listed.** The prompt in `ai/SELL.md` does this step with you. Before your first player, put your game on its own domain and write that domain in
    `src/shared/scheme.ts`, once (see [The shop and the sign-in](#the-shop-and-the-sign-in)). Set `TEST_MODE` to `off`, buy a cheap look yourself, and check `/admin`.
    Your game's listing file is at `https://<your game>/nano-game.json`. Send that address on Nanoterra's launch
    page ([nanoterra.party/launch](https://nanoterra.party/launch)), and Nanoterra lists your game from that file;
@@ -474,7 +477,7 @@ Move the kit with `npm install @nano133/nanoterra@<version>`, then run `npm run 
 | `src/client/options.ts` | The player's settings (the Options key) |
 | `src/client/sound.ts` | The list of your game's sounds (empty in the starter): what is in it stops in a hidden tab |
 | `src/shared/scheme.ts` | Your domain in the passkey scheme: ONCE, before your first player (see "The shop and the sign-in") |
-| `public/art/` | The listing pictures (`wide.jpg` 1600×900, `tall.jpg` 900×1600) |
+| `public/art/` | The listing pictures (`wide.jpg` 1600×900, `tall.jpg` 900×1600). `npm run pictures` makes them from your game (`scripts/pictures.mjs`) |
 
 Do not change the payment check, the reservation, the admin guard or the sign-in. The shop, the player's sign-in, the admin's sign-in and Sign in from
 Nanoterra come from the package `@nano133/nanoterra`: do not copy their code into your game. `AGENTS.md` says why.
